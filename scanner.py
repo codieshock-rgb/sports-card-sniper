@@ -25,7 +25,7 @@ ENDING_WITHIN_MIN = 180   # auctions ending in the next 3 hours
 NEW_BIN_WITHIN_MIN = 60   # Buy It Now listed in the last hour
 DISCOUNT = 0.20           # price must be at least 20% under the comp median
 MIN_COMPS = 3             # skip cards with fewer matching listings
-MAX_COMP_LOOKUPS = 25     # fresh comp searches per run (cached comps are free)
+MAX_COMP_LOOKUPS = 40     # fresh comp searches per run (auction-only frees API calls)
 COMP_TTL_HOURS = 24
 COMP_FILE = 'comps.json'
 EBAY_FEE = 0.1325
@@ -210,7 +210,7 @@ def scan():
     run_queries = QUERIES[half::2]
     comps = load_comps()
     searches = [(q, h, kind) for q, h in [(q, False) for q in run_queries] + [(q, True) for q in HOLD_QUERIES]
-                for kind in ('AUCTION', 'FIXED_PRICE')]
+                for kind in ('AUCTION',)]  # auctions only (Codie, Dec 15 2026)
     for q, hold, kind in searches:
         sort = 'endingSoonest' if kind == 'AUCTION' else 'newlyListed'
         for item in search(headers, q, kind, sort=sort, max_price=int(MAX_BID)):
