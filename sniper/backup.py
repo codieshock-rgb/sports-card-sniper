@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
-from .db import HISTORY_TABLES, REQUIRED_TABLES, SCHEMA_VERSION
+from .db import GUARDED_TABLES, HISTORY_TABLES, REQUIRED_TABLES, SCHEMA_VERSION
 from .timeutil import iso_date, iso_utc
 
 log = logging.getLogger(__name__)
@@ -109,7 +109,7 @@ def db_manifest(path: str | Path, now: datetime | None = None) -> dict[str, Any]
             if missing:
                 m["errors"].append("missing tables: " + ", ".join(missing))
             m["counts"] = {t: int(conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0])
-                           for t in HISTORY_TABLES if t in tables}
+                           for t in GUARDED_TABLES if t in tables}
             meta = dict(conn.execute("SELECT key, value FROM meta").fetchall()) if "meta" in tables else {}
             m["pruned_totals"] = {t: int(meta.get(f"pruned_total:{t}", 0) or 0) for t in HISTORY_TABLES}
             try:
@@ -144,7 +144,7 @@ def compare_manifests(new: dict, old: dict | None) -> list[str]:
         problems.append("database is older than the last snapshot (last run time went back)")
     oc, nc = old.get("counts") or {}, new.get("counts") or {}
     op, np_ = old.get("pruned_totals") or {}, new.get("pruned_totals") or {}
-    for t in HISTORY_TABLES:
+    for t in GUARDED_TABLES:   # history + ledger (ledger tables are never pruned)
         if t not in oc:
             continue
         pruned_since = int(np_.get(t, 0)) - int(op.get(t, 0))

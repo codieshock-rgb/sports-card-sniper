@@ -9,11 +9,18 @@ Duplicates are blocked by keys, not just by code: listings by item_id (PRIMARY K
 history and scores by (item_id, ts), alerts by (item_id, kind, ts) (a listing may be re-alerted
 on a real price drop, which is a new row with a new ts), comps by (card_key, provider, url,
 sold_date, price).
+
+Ledger (Phase 1): candidates (every priced card with the old and the new decision), purchases,
+grading_submissions and sales, plus telegram_updates (processed bot commands). Ledger rows are
+NEVER pruned, and the backup guard refuses a snapshot that lost any of them. The tables are added
+with CREATE TABLE IF NOT EXISTS, so an older database upgrades in place and older code still runs
+on a newer database (it simply ignores the extra tables).
 """
 from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -30,6 +37,10 @@ SCHEMA_VERSION = 2
 # lost rows that pruning does not explain.
 HISTORY_TABLES = ("listings", "price_history", "alerts", "comps", "scores")
 REQUIRED_TABLES = HISTORY_TABLES + ("meta", "comps_cache", "query_stats", "api_usage", "runs")
+# Ledger tables: never pruned, guarded by the backup like history. Not in REQUIRED_TABLES, so a
+# snapshot taken before Phase 1 (without them) still verifies and restores.
+LEDGER_TABLES = ("candidates", "purchases", "grading_submissions", "sales", "telegram_updates")
+GUARDED_TABLES = HISTORY_TABLES + LEDGER_TABLES
 
 # Retention in days (overridable in settings.yaml -> history.retention_days). Listings are kept as
 # long as their price history and scores, so every historical row still has its title and URL.
@@ -89,6 +100,32 @@ CREATE TABLE IF NOT EXISTS api_usage (day TEXT, provider TEXT, calls INTEGER, PR
 CREATE TABLE IF NOT EXISTS runs (
     ts REAL, calls INTEGER, searches INTEGER, listings INTEGER, candidates INTEGER,
     priced INTEGER, alerts INTEGER, notes TEXT
+);
+-- ledger (never pruned). One candidates row per (item, plan), updated each time it is re-priced.
+CREATE TABLE IF NOT EXISTS candidates (
+    item_id TEXT, plan TEXT, first_seen REAL, last_seen REAL, times_seen INTEGER DEFAULT 1,
+    title TEXT, url TEXT, kind TEXT, card_key TEXT, price REAL, shipping REAL, market_value REAL,
+    comp_type TEXT, old_decision TEXT, old_net REAL, old_max_bid REAL, new_decision TEXT, new_reason TEXT,
+    new_net REAL, new_roi REAL, new_max_bid REAL, best_net REAL, worst_net REAL, cash_required REAL,
+    pct_bankroll REAL, days_to_cash INTEGER, details TEXT, alert_id INTEGER, user_action TEXT,
+    user_action_ts REAL, PRIMARY KEY (item_id, plan)
+);
+CREATE INDEX IF NOT EXISTS cand_seen ON candidates(last_seen);
+CREATE TABLE IF NOT EXISTS purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT UNIQUE, ts REAL, price REAL, shipping REAL,
+    tax REAL, all_in REAL, plan TEXT, alert_id INTEGER, title TEXT, url TEXT, update_id INTEGER, notes TEXT
+);
+CREATE TABLE IF NOT EXISTS grading_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT UNIQUE, purchase_id INTEGER, company TEXT,
+    tier TEXT, fee REAL, shipping REAL, submitted_ts REAL, graded_ts REAL, grade TEXT, update_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS sales (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT UNIQUE, purchase_id INTEGER, ts REAL, price REAL,
+    buyer_shipping REAL, ebay_fees REAL, outbound REAL, grading REAL, net REAL, graded INTEGER,
+    update_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS telegram_updates (
+    update_id INTEGER PRIMARY KEY, ts REAL, command TEXT, result TEXT
 );
 """
 
@@ -285,6 +322,114 @@ class DB:
     def last_run_ts(self) -> float | None:
         row = self.conn.execute("SELECT MAX(ts) FROM runs").fetchone()
         return row[0] if row and row[0] else None
+
+    # ------------------------------------------------------------------ ledger (never pruned)
+    def upsert_candidate(self, rec: dict[str, Any], now: float) -> None:
+        """One row per (item, plan). Re-pricing the same listing updates it and bumps times_seen;
+        a /skip the user already sent (user_action) is kept."""
+        cols = ("title", "url", "kind", "card_key", "price", "shipping", "market_value", "comp_type",
+                "old_decision", "old_net", "old_max_bid", "new_decision", "new_reason", "new_net", "new_roi",
+                "new_max_bid", "best_net", "worst_net", "cash_required", "pct_bankroll", "days_to_cash", "details")
+        vals = [rec.get(c) if c != "details" else json.dumps(rec.get("details") or {}) for c in cols]
+        if rec.get("title"):
+            vals[0] = str(rec["title"])[:200]
+        self.conn.execute(
+            f"""INSERT INTO candidates(item_id,plan,first_seen,last_seen,times_seen,{','.join(cols)})
+                VALUES(?,?,?,?,1,{','.join('?' * len(cols))})
+                ON CONFLICT(item_id,plan) DO UPDATE SET last_seen=excluded.last_seen, times_seen=times_seen+1,
+                {', '.join(f'{c}=excluded.{c}' for c in cols)}""",
+            (rec["item_id"], rec["plan"], now, now, *vals))
+
+    def candidates_since(self, ts: float) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM candidates WHERE last_seen>=? ORDER BY last_seen", (ts,)).fetchall()
+
+    def resolve_item_id(self, token: str) -> str | None:
+        """Accept a full Browse id (v1|123|0), a legacy/plain eBay number or an /itm/ URL."""
+        token = token.strip()
+        m = re.search(r"/itm/(?:[^/?\s]+/)?(\d{6,})", token)
+        if m:
+            token = m.group(1)
+        for table in ("purchases", "alerts", "candidates", "listings"):
+            row = self.conn.execute(
+                f"SELECT item_id FROM {table} WHERE item_id=? OR item_id LIKE ? ORDER BY rowid DESC LIMIT 1",
+                (token, f"v1|{token}|%")).fetchone()
+            if row is not None:
+                return str(row[0])
+        if re.fullmatch(r"v1\|\d+\|\d+", token):
+            return token
+        return f"v1|{token}|0" if token.isdigit() else None
+
+    def purchase(self, item_id: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM purchases WHERE item_id=?", (item_id,)).fetchone()
+
+    def record_purchase(self, rec: dict[str, Any], now: float) -> tuple[int, bool]:
+        """(purchase id, created). Logging the same item again corrects the existing row."""
+        prev = self.purchase(rec["item_id"])
+        if prev is not None:
+            self.conn.execute("UPDATE purchases SET price=?, shipping=?, tax=?, all_in=?, update_id=? WHERE id=?",
+                              (rec["price"], rec["shipping"], rec["tax"], rec["all_in"], rec.get("update_id"), prev["id"]))
+            return int(prev["id"]), False
+        cur = self.conn.execute(
+            "INSERT INTO purchases(item_id,ts,price,shipping,tax,all_in,plan,alert_id,title,url,update_id,notes) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (rec["item_id"], now, rec["price"], rec["shipping"], rec["tax"], rec["all_in"], rec.get("plan"),
+             rec.get("alert_id"), (rec.get("title") or "")[:200], rec.get("url"), rec.get("update_id"), rec.get("notes")))
+        return int(cur.lastrowid), True
+
+    def grading(self, item_id: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM grading_submissions WHERE item_id=?", (item_id,)).fetchone()
+
+    def record_grade(self, rec: dict[str, Any], now: float) -> bool:
+        """Set the grade a card came back with (creates the submission row if needed). True if new."""
+        prev = self.grading(rec["item_id"])
+        if prev is not None:
+            self.conn.execute("UPDATE grading_submissions SET grade=?, graded_ts=?, update_id=? WHERE id=?",
+                              (rec["grade"], now, rec.get("update_id"), prev["id"]))
+            return False
+        self.conn.execute(
+            "INSERT INTO grading_submissions(item_id,purchase_id,company,tier,fee,shipping,submitted_ts,graded_ts,grade,update_id) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (rec["item_id"], rec.get("purchase_id"), rec.get("company"), rec.get("tier"), rec.get("fee"),
+             rec.get("shipping"), rec.get("submitted_ts"), now, rec["grade"], rec.get("update_id")))
+        return True
+
+    def record_sale(self, rec: dict[str, Any], now: float) -> bool:
+        """Insert or correct the sale of an item. True if new."""
+        prev = self.conn.execute("SELECT id FROM sales WHERE item_id=?", (rec["item_id"],)).fetchone()
+        vals = (rec.get("purchase_id"), rec["price"], rec.get("buyer_shipping"), rec.get("ebay_fees"),
+                rec.get("outbound"), rec.get("grading"), rec.get("net"), int(bool(rec.get("graded"))), rec.get("update_id"))
+        if prev is not None:
+            self.conn.execute("UPDATE sales SET purchase_id=?, price=?, buyer_shipping=?, ebay_fees=?, outbound=?, "
+                              "grading=?, net=?, graded=?, update_id=? WHERE id=?", (*vals, prev["id"]))
+            return False
+        self.conn.execute("INSERT INTO sales(purchase_id,price,buyer_shipping,ebay_fees,outbound,grading,net,graded,"
+                          "update_id,item_id,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (*vals, rec["item_id"], now))
+        return True
+
+    def set_user_action(self, item_id: str, action: str, now: float) -> int:
+        n = self.conn.execute("UPDATE candidates SET user_action=?, user_action_ts=? WHERE item_id=?",
+                              (action, now, item_id)).rowcount
+        if n == 0:
+            self.conn.execute("INSERT INTO candidates(item_id,plan,first_seen,last_seen,user_action,user_action_ts) "
+                              "VALUES(?,?,?,?,?,?)", (item_id, "manual", now, now, action, now))
+        return n
+
+    def update_seen(self, update_id: int) -> bool:
+        return self.conn.execute("SELECT 1 FROM telegram_updates WHERE update_id=?", (update_id,)).fetchone() is not None
+
+    def mark_update(self, update_id: int, now: float, command: str, result: str) -> None:
+        self.conn.execute("INSERT OR IGNORE INTO telegram_updates(update_id,ts,command,result) VALUES(?,?,?,?)",
+                          (update_id, now, command[:20], result[:40]))
+
+    def ledger_totals(self) -> dict[str, float]:
+        q = lambda sql: self.conn.execute(sql).fetchone()  # noqa: E731
+        bought = q("SELECT COUNT(*), COALESCE(SUM(all_in),0) FROM purchases")
+        sold = q("SELECT COUNT(*), COALESCE(SUM(net),0), COALESCE(SUM(price),0) FROM sales")
+        open_ = q("SELECT COUNT(*), COALESCE(SUM(all_in),0) FROM purchases p WHERE NOT EXISTS "
+                  "(SELECT 1 FROM sales s WHERE s.item_id=p.item_id)")
+        grading = q("SELECT COUNT(*) FROM grading_submissions WHERE grade IS NULL OR grade=''")
+        return {"bought": bought[0], "spent": bought[1], "sold": sold[0], "realized": sold[1], "revenue": sold[2],
+                "open": open_[0], "open_cost": open_[1], "at_grading": grading[0]}
 
     # ------------------------------------------------------------------ housekeeping
     def prune(self, now: float, retention: dict | None = None) -> dict[str, int]:

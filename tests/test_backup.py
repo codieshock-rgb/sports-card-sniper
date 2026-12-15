@@ -70,7 +70,9 @@ def remote_files(remote, tmp_path):
 def test_manifest_of_healthy_db(tmp_path):
     m = bk.db_manifest(make_db(tmp_path / "a.db"), NOW)
     assert m["ok"] and m["integrity"] == "ok" and m["schema_version"] == 2
-    assert m["counts"] == {"listings": 3, "price_history": 3, "alerts": 3, "comps": 3, "scores": 3}
+    assert m["counts"] == {"listings": 3, "price_history": 3, "alerts": 3, "comps": 3, "scores": 3,
+                           "candidates": 0, "purchases": 0, "grading_submissions": 0, "sales": 0,
+                           "telegram_updates": 0}   # ledger tables are guarded too (Phase 1)
     assert len(m["db_sha256"]) == 64 and m["last_run_ts"] == NOW.timestamp()
 
 
