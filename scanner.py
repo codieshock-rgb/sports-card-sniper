@@ -23,7 +23,7 @@ import requests
 MAX_BID = 100.0           # current bid + shipping must be under this
 ENDING_WITHIN_MIN = 180   # auctions ending in the next 3 hours
 NEW_BIN_WITHIN_MIN = 60   # Buy It Now listed in the last hour
-DISCOUNT = 0.20           # price must be at least 20% under the comp median
+DISCOUNT = 0.10           # price must be at least 10% under the comp median
 MIN_COMPS = 3             # skip cards with fewer matching listings
 MAX_COMP_LOOKUPS = 30     # fresh comp searches per run (cached comps are free)
 GRADE_LOOKUPS = 6         # PSA 10 comp searches per run for grade-flip checks
@@ -448,8 +448,8 @@ def scan():
         is_deal = cost <= median * (1 - DISCOUNT)
         if not (is_deal or (hold and cost <= median)):
             continue
-        # max bid that still leaves ~20% profit after fees and shipping
-        max_bid = min(MAX_BID - ship, median * (1 - EBAY_FEE) / 1.2 - ship - 5)
+        # max bid that still leaves ~10% profit after fees and shipping
+        max_bid = min(MAX_BID - ship, median * (1 - EBAY_FEE) / 1.1 - ship - 2)
         if hold and not is_deal:
             max_bid = min(MAX_BID - ship, median - ship)  # long-term hold: pay up to comp
         if kind == 'AUCTION' and max_bid <= price:
