@@ -73,3 +73,16 @@ def test_same_card_guards(players):
 def test_comp_query_length(players):
     c = p("2024 Panini National Treasures Jayden Daniels Rookie Patch Auto RPA Gold 3/5 Commanders BGS 9.5", players)
     assert len(c.comp_query()) <= 100 and "jayden daniels" in c.comp_query()
+
+
+def test_burrow_optic_rated_rookie_variation_current_behaviour(players):
+    """Fixture 2 (Dec 2026 alert: bid $22.22, old max bid $100.50). Documents what the parser does
+    TODAY; it is not an endorsement. PHASE 2: the cache key below has no card number (#301) and
+    treats "Variation" as a generic parallel, so comps for other Optic Burrow "variation" cards
+    (e.g. pricier parallels) can be matched. Identity is NOT fixed in Phase 1."""
+    c = parse_title("Panini 2020 Donruss Optic Joe Burrow Rated Rookie Variation #301 Bengals", players)
+    assert (c.player, c.year, c.set_name, c.card_number) == ("Joe Burrow", 2020, "donruss optic", "301")
+    assert c.rookie and not c.graded and not c.auto and c.print_run is None
+    assert c.parallel == "variation" and c.insert is None
+    assert c.key() == "joe burrow|2020|donruss optic|variation|-|-|-|-|raw"   # no "#301" -> Phase 2
+    assert c.id_confidence >= 0.5                                              # so it does get priced
