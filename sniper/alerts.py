@@ -186,6 +186,33 @@ class Telegram:
         self.failed += 1
         return False
 
+    def get_updates(self, offset: int | None = None, limit: int = 50) -> tuple[list[dict], str | None]:
+        """New bot messages via getUpdates (no long polling). Returns (updates, error).
+
+        error is 'webhook' when a webhook is set on the bot (Telegram then refuses getUpdates with
+        HTTP 409), or a short reason for any other failure. Message text is never logged."""
+        if self.dry_run or not self.configured:
+            return [], None
+        url = f"https://api.telegram.org/bot{self.token}/getUpdates"
+        params = {"timeout": 0, "limit": limit, "allowed_updates": '["message"]'}
+        if offset is not None:
+            params["offset"] = offset
+        try:
+            r = request_with_retry("GET", url, session=self.session, max_retries=1, timeout=20, params=params)
+        except (RateLimited, requests.RequestException) as exc:
+            return [], exc.__class__.__name__
+        if r.status_code == 409:
+            return [], "webhook"
+        if not r.ok:
+            return [], f"HTTP {r.status_code}"
+        try:
+            data = r.json()
+        except ValueError:
+            return [], "bad JSON"
+        if not data.get("ok"):
+            return [], "not ok"
+        return list(data.get("result") or []), None
+
 
 def should_realert(prev: dict | None, *, price_total: float, score: int, drop_pct: float, score_jump: int) -> tuple[bool, str | None]:
     """Dedupe rule: alert once per listing; re-alert only on a material change."""
