@@ -1,9 +1,41 @@
 """eBay sports card listing candidates, not confirmed bargains.
 Requires EBAY_CLIENT_ID and EBAY_CLIENT_SECRET environment variables.
 """
+import json
 import os
 from datetime import datetime, timezone
 import requests
+
+SEEN_FILE = 'seen.json'
+
+
+def load_seen():
+    try:
+        with open(SEEN_FILE) as f:
+            return set(json.load(f))
+    except (OSError, ValueError):
+        return set()
+
+
+def save_seen(seen_ids):
+    with open(SEEN_FILE, 'w') as f:
+        json.dump(sorted(seen_ids)[-5000:], f)
+
+
+def send_telegram(text):
+    token = os.environ.get('TELEGRAM_BOT_TOKEN')
+    chat_id = os.environ.get('TELEGRAM_CHAT_ID')
+    if not token or not chat_id:
+        print('Telegram secrets missing; skipping alert.')
+        return
+    try:
+        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
+                          data={'chat_id': chat_id, 'text': text,
+                                'disable_web_page_preview': 'true'}, timeout=30)
+        if not r.ok:
+            print(f'Telegram error {r.status_code}: {r.text}')
+    except requests.RequestException as exc:
+        print(f'Telegram failed: {exc}')
 
 QUERIES = [
     'football rookie card', 'basketball rookie card', 'baseball rookie card',
@@ -33,6 +65,8 @@ def scan():
     headers = {'Authorization': f'Bearer {token}', 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US'}
     now = datetime.now(timezone.utc)
     seen = set()
+    alerted = load_seen()
+    first_run = not alerted  # seed history quietly so the first run doesn't flood Telegram
     count = 0
     for query in QUERIES:
         for sort in ('newlyListed', 'endingSoonest'):
@@ -80,6 +114,12 @@ def scan():
                 if auction_soon:
                     print(f'Minutes left: {minutes_left:.1f}')
                 print(item.get('itemWebUrl', 'No URL'))
+                if identifier not in alerted:
+                    alerted.add(identifier)
+                    kind = f'Auction ends in {minutes_left:.0f} min' if auction_soon else 'Buy It Now'
+                    if not first_run:
+                        send_telegram(f"{item.get('title', 'Untitled')}\n{kind} | ${price + shipping:.2f} shipped\n{item.get('itemWebUrl', '')}")
+    save_seen(alerted)
     print(f'\nFound {count} candidate listings. No market value or profit verification yet.')
 
 
