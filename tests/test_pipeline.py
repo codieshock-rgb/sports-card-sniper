@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from conftest import all_features_cfg, write_settings
 from sniper import pipeline
 from sniper.alerts import Telegram
 from sniper.db import DB
@@ -19,9 +20,12 @@ from sniper.timeutil import iso_date, iso_utc
 FIX = Path(__file__).parent / "fixtures" / "dry_run.json"
 
 
-def run_dry(tmp_path, extra=()):
+def run_dry(tmp_path, extra=(), cfg=None):
+    """Dry run with Buy It Now + grade-flip alerts on (see conftest.ALL_FEATURES) unless cfg is given."""
     msgs = []
-    rc = pipeline.main(["--dry-run", "--budget", "800", "--db", str(tmp_path / "d.db"), *extra], sink=msgs.append)
+    settings = write_settings(tmp_path / "settings.yaml", cfg or all_features_cfg())
+    rc = pipeline.main(["--dry-run", "--budget", "800", "--db", str(tmp_path / "d.db"), "--settings", settings, *extra],
+                       sink=msgs.append)
     assert rc == 0
     return msgs
 
@@ -32,8 +36,14 @@ def test_fixture_search_semantics():
     assert matches_q("anything", "")
 
 
+# Grade-flip alerts now also need the expected-value rules to pass. The fixture's Skenes refractor
+# does not under the default odds, so this test assumes a sure PSA 10 to exercise the alert path.
+SURE_10 = {"grade_flip": {"probabilities": {"psa10": 1, "psa9": 0, "psa8": 0, "psa7_or_lower": 0},
+                          "raw_haircut": 1.0}}
+
+
 def test_dry_run_end_to_end(tmp_path):
-    msgs = run_dry(tmp_path)
+    msgs = run_dry(tmp_path, cfg=all_features_cfg(**SURE_10))
     text = "\n".join(msgs)
     heads = [m.split("\n")[0] for m in msgs]
     assert any("LAST CALL" in h for h in heads)
@@ -64,8 +74,7 @@ def _scanner(tmp_path, fixture, now, budget=800, sink=None):
     ebay = FixtureEbayClient(fixture, CallBudget(budget), now=now)
     msgs = []
     tg = Telegram("", "", dry_run=True, sink=(sink or msgs.append))
-    from sniper.config import Config
-    cfg = Config.load()
+    cfg = all_features_cfg()
     sc = Scanner(cfg, db=db, ebay=ebay, telegram=tg, now=now, sold_providers=[])
     return sc, db, msgs
 
@@ -155,12 +164,9 @@ def test_weekly_recap_once_on_sunday_evening(tmp_path):
 
 
 def test_min_tier_strong_only_sends_sold_backed_deals(tmp_path):
-    from sniper.config import Config
     fx = json.loads(FIX.read_text())
     now = datetime.now(timezone.utc)
-    cfg = Config.load()
-    cfg.data = copy.deepcopy(cfg.data)
-    cfg.data["alerts"]["min_tier"] = "strong"
+    cfg = all_features_cfg(alerts={"min_tier": "strong"})
     db = DB(tmp_path / "t.db")
     msgs = []
     sold = [FixtureSoldCompsProvider(fx["soldcomps"], PlayerIndex.from_watchlist(cfg.watchlist), now)]
@@ -183,3 +189,42 @@ def test_workflows_are_valid_yaml():
     for secret_name in ["EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]:
         assert f"secrets.{secret_name}" in steps
     yaml.safe_load((root / "tests.yml").read_text())
+
+
+# ---------------------------------------------------------------------- Phase 1 shadow mode
+def test_live_settings_auctions_only_and_grade_flips_held(tmp_path):
+    from sniper.config import Config
+    msgs = []
+    db_path = tmp_path / "live.db"
+    rc = pipeline.main(["--dry-run", "--budget", "800", "--db", str(db_path)], sink=msgs.append)
+    assert rc == 0
+    assert not any("GRADE FLIP" in m.split("\n")[0] for m in msgs)      # bankroll $300 < $1000
+    db = DB(db_path)
+    modes = {r["mode"] for r in db.conn.execute("SELECT mode FROM query_stats")}
+    assert modes == {"auction_ending"}                                     # no Buy It Now calls at all
+    rows = {(r["plan"], r["title"][:20]): r for r in db.conn.execute("SELECT * FROM candidates")}
+    assert any(p == "grade" for p, _ in rows) and any(p == "quick" for p, _ in rows)
+    for r in rows.values():
+        assert r["old_decision"] in ("alert", "pass") and r["new_decision"] in ("alert", "pass")
+    assert Config.load().get("bankroll") == 300
+
+
+def test_grade_flip_ev_gate_when_bankroll_allows(tmp_path):
+    # Default odds: Skenes ($22 in, PSA 10 ~$164) is +$62 if it's a 10 but negative on expectation -> not sent.
+    msgs = run_dry(tmp_path)
+    assert not any("GRADE FLIP" in m.split("\n")[0] for m in msgs)
+    db = DB(tmp_path / "d.db")
+    g = db.conn.execute("SELECT * FROM candidates WHERE plan='grade'").fetchone()
+    assert g["old_decision"] == "alert" and g["new_decision"] == "pass" and g["new_net"] < 0 < g["best_net"]
+    assert json.loads(g["details"])["outcomes"]["psa10"]["p"] == pytest.approx(0.2)
+
+
+def test_shadow_rows_are_not_duplicated_across_runs(tmp_path):
+    run_dry(tmp_path)
+    db = DB(tmp_path / "d.db")
+    n1 = db.conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0]
+    db.close()
+    run_dry(tmp_path)
+    db = DB(tmp_path / "d.db")
+    assert db.conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0] == n1
+    assert db.conn.execute("SELECT MAX(times_seen) FROM candidates").fetchone()[0] == 2

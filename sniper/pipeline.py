@@ -1,4 +1,9 @@
-"""One scan run: track -> discover -> identify -> price -> profit -> score -> alert -> save.
+"""One scan run: commands -> track -> discover -> identify -> price -> profit -> score -> alert -> save.
+
+Phase 1 (shadow mode): every priced card is also run through the new cost model
+(sniper/costmodel.py) and the old vs new decision is stored in the candidates ledger table.
+Deal alerts still follow the old rules; grade-flip alerts are held back until the bankroll
+reaches grade_flip.alert_min_bankroll. Telegram commands update the ledger (sniper/ledger.py).
 
 Run live (GitHub Actions):     python scanner.py
 Dry run against fixtures:      python scanner.py --dry-run [--fixture tests/fixtures/dry_run.json]
@@ -21,9 +26,11 @@ from zoneinfo import ZoneInfo
 
 from .alerts import Deal, Telegram, format_deal, format_simple, should_realert
 from .config import Config, secret
+from .costmodel import CostModel, Evaluation
 from .db import DB, migrate_legacy
 from .ebay import (BudgetExhausted, CallBudget, EbayClient, has_best_offer, listing_price, listing_shipping,
                    money, parse_time, plan_run_budget)
+from .ledger import CommandProcessor, shadow_report
 from .monitor import auction_followups, weekly_recap
 from .parser import CardIdentity, PlayerIndex, parse_title
 from .pricing import PricingEngine
@@ -31,7 +38,7 @@ from .pricing.active_asks import ActiveAskProvider
 from .pricing.base import NONE, SOLD, PriceEstimate
 from .pricing.manual import ManualCompsProvider
 from .pricing.soldcomps_io import SoldCompsIoProvider
-from .profit import Fees, compute, net_resale
+from .profit import Fees, compute, grade_if_10
 from .queries import PlannedSearch, build_queries, plan
 from .scoring import score_deal
 from .timeutil import iso_date, iso_utc
@@ -77,6 +84,11 @@ class RunSummary:
     sleeper_alerts: int = 0
     last_calls: int = 0
     finals: int = 0
+    shadow_quick: int = 0          # cards run through the new cost model (quick flip)
+    shadow_grade: int = 0          # cards run through the new grade-flip EV
+    shadow_disagree: int = 0       # old and new decision differ
+    grade_flips_held: int = 0      # grade flips the old rules would have sent (shadow only)
+    commands: int = 0
     skipped_reason: str | None = None
     pricing_stats: dict = field(default_factory=dict)
     zero_result_queries: list[str] = field(default_factory=list)
@@ -149,6 +161,8 @@ class Scanner:
         self.players = PlayerIndex.from_watchlist(cfg.watchlist)
         self.excluded_brands = tuple(cfg.get("discovery.excluded_brands", []))
         self.fees = Fees.from_config(cfg)
+        self.cost = CostModel.from_config(cfg)
+        self.grade_alert_min_bankroll = float(cfg.get("grade_flip.alert_min_bankroll", 1000))
         self.tiers = cfg.get("scoring.tiers", {"exceptional": 90, "strong": 80, "investigate": 70, "watchlist": 50})
         self.summary = RunSummary()
         cat = str(cfg.get("ebay.category_singles", "261328"))
@@ -314,6 +328,51 @@ class Scanner:
             "comp_type": d.est.comp_type, "n_comps": d.est.n_comps, "confidence": d.est.confidence,
             "net_profit": d.profit.net_profit, "roi": d.profit.roi_pct, "max_buy": d.profit.max_buy})
 
+    # ------------------------------------------------------------------ shadow (Phase 1)
+    def _shadow_record(self, c: Candidate, plan: str, market: float | None, comp_type: str | None,
+                       old_decision: str, old_net: float | None, old_max_bid: float | None,
+                       ev: Evaluation) -> None:
+        self.db.upsert_candidate({
+            "item_id": c.item["itemId"], "plan": plan, "title": c.item.get("title"), "url": c.item.get("itemWebUrl"),
+            "kind": c.kind, "card_key": c.card.key(), "price": c.price, "shipping": c.ship, "market_value": market,
+            "comp_type": comp_type, "old_decision": old_decision,
+            "old_net": round(old_net, 2) if old_net is not None else None,
+            "old_max_bid": round(old_max_bid, 2) if old_max_bid is not None else None,
+            "new_decision": ev.decision, "new_reason": "; ".join(ev.reasons)[:200] or None, "new_net": ev.net,
+            "new_roi": ev.roi_pct, "new_max_bid": ev.max_bid, "best_net": ev.best_net, "worst_net": ev.worst_net,
+            "cash_required": ev.cash_required, "pct_bankroll": ev.pct_of_bankroll, "days_to_cash": ev.days_to_cash,
+            "details": {"outcomes": ev.outcomes, "grading": ev.grading} if ev.outcomes else None}, self.ts)
+        if old_decision != ev.decision:
+            self.summary.shadow_disagree += 1
+
+    def shadow_quick(self, c: Candidate, d: Deal) -> Evaluation | None:
+        """New quick-flip numbers beside the old ones. Logged only; alerts are unchanged."""
+        if d.est.value is None:
+            return None
+        ev = self.cost.quick_flip(c.price, c.ship, d.est.value)   # numbers at the current price
+        old = "alert" if (d.score.tier in ALERT_TIERS or d.hold) else "pass"
+        # Judge like the old rules do: auctions at their projected close, same score/confidence gate
+        # (minus the old money cap), and never when the current bid is already over the max bid.
+        proj = projected_price(c, d.est.value, self.now, self.cfg)
+        gate = self.cost.quick_flip(proj, c.ship, d.est.value) if proj != c.price else ev
+        reasons = list(gate.reasons)
+        if proj != c.price and reasons:
+            reasons = [f"at projected close ${proj + c.ship:,.2f}: " + "; ".join(reasons)]
+        score_wo_money_cap = min(d.score.raw, 50 + 50 * d.est.confidence)
+        if score_wo_money_cap < float(self.tiers.get("investigate", 70)):
+            reasons.append(f"score {score_wo_money_cap:.0f} below alert tier")
+        if c.kind == "auction" and ev.max_bid <= c.price:
+            reasons.append("current bid already above max bid")
+        if d.hold:
+            reasons = ["hold target (old rule kept)"]
+            ev.decision = "alert"
+        else:
+            ev.decision = "pass" if reasons else "alert"
+        ev.reasons = reasons
+        self._shadow_record(c, "quick", d.est.value, d.est.comp_type, old, d.profit.net_profit, d.profit.max_bid, ev)
+        self.summary.shadow_quick += 1
+        return ev
+
     def _build_deal(self, c: Candidate, est: PriceEstimate) -> Deal:
         assert est.value is not None
         proj = projected_price(c, est.value, self.now, self.cfg)
@@ -354,7 +413,12 @@ class Scanner:
                                        score=dataclasses.replace(deal.score, tier="investigate"))
         return None
 
-    def grade_flip(self, c: Candidate, raw_value: float | None) -> tuple[str, float] | None:
+    def _cached_grade_value(self, card: CardIdentity, grade: str) -> float | None:
+        """PSA 9 / 8 value if the pricing engine already has it (no API call)."""
+        est = self.grade_engine.cached_or_manual(dataclasses.replace(card, grader="psa", grade=grade))
+        return est.value if est is not None and est.value else None
+
+    def grade_flip(self, c: Candidate, raw_value: float | None) -> tuple[str, float, Evaluation] | None:
         cfg = self.cfg
         card = c.card
         if card.graded or card.is_lot or not cfg.get("grade_flip.enabled", True):
@@ -367,14 +431,18 @@ class Scanner:
         if est.value is None:
             return None
         cost = c.total
-        net, _, _ = net_resale(est.value, self.fees)
-        t = 1 + self.fees.purchase_tax_pct / 100
-        profit_10 = net - cost * t - self.fees.grading_cost
-        if est.value < float(cfg.get("grade_flip.min_multiple", 3)) * cost or profit_10 < float(cfg.get("grade_flip.min_profit_if_10", 40)):
-            return None
-        max_total = (net - self.fees.grading_cost - float(cfg.get("grade_flip.min_profit_if_10", 40))) / t
+        min_if_10 = float(cfg.get("grade_flip.min_profit_if_10", 40))
+        profit_10, max_total = grade_if_10(c.price, c.ship, est.value, self.fees, min_if_10)
         max_bid = max_total - c.ship
-        if max_bid <= c.price:
+        old_ok = not (est.value < float(cfg.get("grade_flip.min_multiple", 3)) * cost or profit_10 < min_if_10
+                      or max_bid <= c.price)
+        # Phase 1: expected value over PSA 10/9/8/7-or-lower, logged beside the old "if it's a 10" rule.
+        ev = self.cost.grade_flip(c.price, c.ship, est.value, raw_value=raw_value,
+                                  psa9=self._cached_grade_value(card, "9"), psa8=self._cached_grade_value(card, "8"))
+        self._shadow_record(c, "grade", est.value, est.comp_type, "alert" if old_ok else "pass", profit_10,
+                            max(0.0, max_bid), ev)
+        self.summary.shadow_grade += 1
+        if not old_ok:
             return None
         raw_txt = f"raw ~${raw_value:,.0f} · " if raw_value else ""
         when = (f"Auction ends {c.end.astimezone(self.tz):%-I:%M %p %Z} · {c.item.get('bidCount', 0)} bids"
@@ -386,9 +454,12 @@ class Scanner:
             f"{raw_txt}PSA 10 ~${est.value:,.0f} ({est.label})",
             f"If it gets a 10: net ~${profit_10:,.0f} after fees, tax and ${self.fees.grading_cost:.0f} grading",
             f"Max {'bid' if c.kind == 'auction' else 'buy'} ${max_bid:,.0f} - needs a 10: check centering/corners in photos",
+            f"Expected (all grades): net ~${ev.net:,.0f}, best ${ev.best_net:,.0f}, worst ${ev.worst_net:,.0f}; "
+            f"needs ${ev.cash_required:,.0f} ({ev.pct_of_bankroll:.0f}% of bankroll) for ~{ev.days_to_cash} days; "
+            f"EV max bid ${ev.max_bid:,.0f}",
             "PSA 10 value is an active-ask estimate, NOT sold comps. Verify on 130point / PSA APR.",
         ]
-        return format_simple(self.header, "💎 GRADE FLIP (investigate)", body, c.item.get("itemWebUrl", "")), max_total
+        return format_simple(self.header, "💎 GRADE FLIP (investigate)", body, c.item.get("itemWebUrl", "")), max_total, ev
 
     # ------------------------------------------------------------------ alerting
     def _alerts_today(self, kinds: tuple[str, ...]) -> int:
@@ -484,6 +555,13 @@ class Scanner:
         budget: CallBudget = self.ebay.budget
         self.summary.budget = budget.total
 
+        # 0. Telegram commands (/bought /sold /skip /graded /ledger) -> ledger. No eBay calls.
+        if cfg.get("shadow.commands", True):
+            cp = CommandProcessor(self.db, self.tg, self.cost, self.now, header=self.header,
+                                  grading_tier=str(cfg.get("grading.selected_tier", "value")),
+                                  grading_company=str(cfg.get("grading.company", "psa")))
+            self.summary.commands = cp.poll()["processed"]
+
         # 1. tracking: last calls + final prices for alerted auctions
         fu = auction_followups(self.db, self.ebay, self.tg, self.now, header=self.header, tz=self.tz,
                                last_call_min=int(cfg.get("alerts.last_call_min", 20)))
@@ -500,7 +578,7 @@ class Scanner:
         priceable = [c for c in singles if c.card.id_confidence >= min_id and not c.card.condition_flags]
         priceable.sort(key=lambda c: prescore(c, self.engine))
         deals: list[Deal] = []
-        flips: list[tuple[Candidate, str, float]] = []
+        flips: list[tuple[Candidate, str, float, Evaluation]] = []
         raw_values: dict[str, float] = {}
         pairs: list[tuple[Candidate, Deal]] = []
         for c in priceable:
@@ -510,6 +588,7 @@ class Scanner:
         pairs = self.verify_with_sold(pairs)
         for c, d in pairs:
             self.save_score(d)
+            self.shadow_quick(c, d)
             raw_values[c.item["itemId"]] = d.est.value or 0
             if d.score.tier in ALERT_TIERS:
                 deals.append(d)
@@ -530,13 +609,19 @@ class Scanner:
                 continue
             res = self.grade_flip(c, raw_values.get(iid))
             if res:
-                flips.append((c, res[0], res[1]))
+                flips.append((c, res[0], res[1], res[2]))
         budget.release("grade")
 
         # 5. alerts
         self.send_deals(deals)
+        # Grade flips are shadow only until the bankroll can carry them; above it the EV rules decide.
+        if self.cost.bankroll < self.grade_alert_min_bankroll:
+            self.summary.grade_flips_held = len(flips)
+            flips = []
+        else:
+            flips = [f for f in flips if f[3].decision == "alert"]
         flips_left = max(0, int(cfg.get("grade_flip.max_per_day", 5)) - self._alerts_today(("grade",)))
-        for c, msg, gmax in flips[:min(2, flips_left)]:
+        for c, msg, gmax, _ev in flips[:min(2, flips_left)]:
             if self.tg.send(msg):
                 self.summary.grade_flips += 1
                 self.summary.messages.append(msg)
@@ -544,12 +629,18 @@ class Scanner:
                                    "price": c.price, "shipping": c.ship, "max_buy": gmax,
                                    "end_time": iso_utc(c.end) if (c.kind == "auction" and c.end) else None,
                                    "title": c.item.get("title"), "url": c.item.get("itemWebUrl")}, self.ts)
-        self.speculative_alerts(list(cands.values()), deal_ids | {c.item["itemId"] for c, _m, _g in flips})
+        self.speculative_alerts(list(cands.values()), deal_ids | {f[0].item["itemId"] for f in flips})
 
         # 6. weekly recap
         rc = cfg.get("alerts.weekly_recap", {}) or {}
         weekly_recap(self.db, self.tg, self.now, header=self.header, tz=self.tz,
                      weekday=int(rc.get("weekday", 6)), hour=int(rc.get("hour", 20)))
+
+        # 7. daily old-vs-new shadow comparison
+        dr = cfg.get("shadow.daily_report", {}) or {}
+        if dr.get("enabled", True):
+            shadow_report(self.db, self.tg, self.now, header=self.header, tz=self.tz, hour=int(dr.get("hour", 20)),
+                          bankroll=self.cost.bankroll, grade_min_bankroll=self.grade_alert_min_bankroll)
 
         self.summary.calls = self.ebay.calls_made
         self.summary.pricing_stats = dict(self.engine.stats)
@@ -657,6 +748,9 @@ def main(argv: list[str] | None = None, *, sink: Callable[[str], None] | None = 
           f"{s.priced} priced ({s.with_value} with a market estimate), {s.alerts} deal alerts, "
           f"{s.grade_flips} grade flips, {s.lot_alerts} lot / {s.sleeper_alerts} sleeper alerts, "
           f"{s.last_calls} last calls. eBay calls {s.calls}/{s.budget}.")
+    print(f"Shadow (new cost model): {s.shadow_quick} quick flips and {s.shadow_grade} grade flips logged, "
+          f"{s.shadow_disagree} old/new disagreements, {s.grade_flips_held} grade-flip alerts held back "
+          f"(bankroll rule), {s.commands} Telegram commands.")
     if s.zero_result_queries:
         print("Searches that keep returning nothing (consider editing watchlist.yaml): "
               + ", ".join(sorted(set(s.zero_result_queries))[:10]))

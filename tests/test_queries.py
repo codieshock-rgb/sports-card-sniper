@@ -17,8 +17,8 @@ def test_typos():
     assert typo_variants("Cam Ward") == []  # too short to typo safely
 
 
-def test_build_queries_cover_all_families(cfg, players):
-    qs = build_queries(cfg, players)
+def test_build_queries_cover_all_families(cfg_all, players):
+    qs = build_queries(cfg_all, players)
     fams = {q.family for q in qs}
     assert {"firehose", "hold", "stars", "emerging", "rookies", "prospects", "legends", "card_types",
             "serials", "sloppy", "lots"} <= fams
@@ -28,8 +28,8 @@ def test_build_queries_cover_all_families(cfg, players):
     assert sports_in_types == {"football", "basketball", "baseball", "hockey"}
 
 
-def test_plan_prefers_overdue_and_respects_budget(cfg, players):
-    qs = build_queries(cfg, players)
+def test_plan_prefers_overdue_and_respects_budget(cfg_all, players):
+    qs = build_queries(cfg_all, players)
     first = plan(qs, {}, 1000.0, 20)
     assert len(first) == 20 and first[0].query.family == "firehose"
     stats = {(p.query.id, p.mode): {"last_run": 1000.0, "runs": 1, "alerts": 0, "candidates": 0} for p in first}
@@ -38,8 +38,8 @@ def test_plan_prefers_overdue_and_respects_budget(cfg, players):
     assert not ran & {(p.query.id, p.mode) for p in second}   # rotation: just-run searches wait their turn
 
 
-def test_productive_queries_get_priority(cfg, players):
-    qs = build_queries(cfg, players)
+def test_productive_queries_get_priority(cfg_all, players):
+    qs = build_queries(cfg_all, players)
     stats = {(q.id, m): {"last_run": 0.0, "runs": 10, "alerts": 0, "candidates": 0} for q in qs for m in q.modes}
     target = [q for q in qs if q.family == "legends"][0]
     stats[(target.id, "bin_new")] = {"last_run": 0.0, "runs": 10, "alerts": 6, "candidates": 30}
