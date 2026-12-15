@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 MAX_BID = 100.0           # current bid + shipping must be under this
-ENDING_WITHIN_MIN = 60    # auctions ending in the next hour
+ENDING_WITHIN_MIN = 180   # auctions ending in the next 3 hours
 NEW_BIN_WITHIN_MIN = 60   # Buy It Now listed in the last hour
 DISCOUNT = 0.20           # price must be at least 20% under the comp median
 MIN_COMPS = 3             # skip cards with fewer matching listings
