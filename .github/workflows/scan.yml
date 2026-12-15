@@ -17,7 +17,9 @@ jobs:
       - name: Restore alert history
         uses: actions/cache/restore@v4
         with:
-          path: seen.json
+          path: |
+            seen.json
+            comps.json
           key: seen-${{ github.run_id }}
           restore-keys: seen-
       - name: Install dependencies
@@ -33,5 +35,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: seen.json
+          path: |
+            seen.json
+            comps.json
           key: seen-${{ github.run_id }}
