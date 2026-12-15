@@ -5,7 +5,8 @@ listings under MAX_BID, compare each against what the same card is listed for ri
 (Buy It Now asks), and send the underpriced ones to Telegram.
 
 Note: eBay's public API has no sold-price data, so the comp here is the
-median of current Buy It Now asks for the same card. Double-check sold comps
+average of the 3 cheapest current Buy It Now asks for the same card (asks run
+above sold prices, so the low end tracks sold best). Double-check sold comps
 (130point / eBay sold) before bidding.
 
 Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
@@ -173,7 +174,7 @@ def same_card(a, b):
 
 def comp_key(title):
     t = card_traits(title)
-    return f"{comp_query(title)}|{t['year']}|{t['serial']}|{t['auto']}|{t['graded']}"
+    return f"v2|{comp_query(title)}|{t['year']}|{t['serial']}|{t['auto']}|{t['graded']}"
 
 
 def comp_median(headers, item):
@@ -191,9 +192,12 @@ def comp_median(headers, item):
     if len(prices) < MIN_COMPS:
         return None, len(prices)
     prices.sort()
-    if len(prices) >= 6:  # drop the extremes
-        prices = prices[1:-1]
-    return statistics.median(prices), len(prices)
+    n = len(prices)
+    if n >= 6:  # drop the single cheapest ask (often a mislabeled or damaged copy)
+        prices = prices[1:]
+    # Asks run well above sold prices, so comp off the low end:
+    # average of the 3 cheapest asks, which tracks recent sold prices closely.
+    return statistics.mean(prices[:3]), n
 
 
 def scan():
@@ -231,7 +235,15 @@ def scan():
             candidates[iid] = (item, hold, when, price, ship, kind)
 
     picks, lookups, cached = [], 0, 0
-    for iid, (item, hold, end, price, ship, kind) in sorted(candidates.items(), key=lambda kv: (kv[1][5] != 'AUCTION', kv[1][2])):
+    def priority(kv):
+        item, hold, end, price, ship, kind = kv[1]
+        t = card_traits(item.get('title', ''))
+        good = hold or t['auto'] or t['serial'] is not None or t['graded'] is not None
+        # comp the cards that can actually make money first: autos, numbered,
+        # graded, and $10+ before cheap base cards; then pricier first
+        return (not good, price + ship < 10, -(price + ship))
+
+    for iid, (item, hold, end, price, ship, kind) in sorted(candidates.items(), key=priority):
         key = comp_key(item.get('title', ''))
         if key in comps:
             median, n = comps[key][0], comps[key][1]
@@ -262,12 +274,12 @@ def scan():
             lines = [f"{tag} (auction): {item.get('title', 'Untitled')}",
                      f"Bid ${price:.2f} ({item.get('bidCount', 0)} bids) + ${ship:.2f} ship",
                      f"Ends {end.astimezone(ET):%-I:%M %p} ET",
-                     f"Comp ~${median:.0f} (median of {n} BIN asks)",
+                     f"Comp ~${median:.0f} (low end of {n} BIN asks)",
                      f"Max bid ${max_bid:.0f}"]
         else:
             lines = [f"{tag} (Buy It Now): {item.get('title', 'Untitled')}",
                      f"${price:.2f} + ${ship:.2f} ship",
-                     f"Comp ~${median:.0f} (median of {n} BIN asks)"]
+                     f"Comp ~${median:.0f} (low end of {n} BIN asks)"]
         msg = '\n'.join(lines + [item.get('itemWebUrl', '')])
         print('\n' + msg)
         send_telegram(msg)
