@@ -1,20 +1,77 @@
 name: Scan eBay Sports Cards
 on:
+  # cron-job.org POSTs workflow_dispatch (ref: main) every 15 minutes. That is the real trigger.
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even if the last run was under 10 minutes ago"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Dry run on recorded fixture data (no eBay calls, no Telegram, history untouched)"
+        type: boolean
+        default: false
+      restore_snapshot:
+        description: "RECOVERY: restore history from the private backup first ('latest' or a date like 2026-12-14). Leave empty normally."
+        type: string
+        default: ''
+  # GitHub's own scheduler has never fired for this repo. Kept as a harmless backup: the
+  # concurrency group queues it and the scanner skips any run <10 min after the previous one.
   schedule:
     - cron: '7,22,37,52 * * * *'
+
+# Least privilege. Nothing is written to this (public) repo. The Actions cache does not need a
+# GITHUB_TOKEN permission, and the private history backup uses its own DATA_REPO_TOKEN.
 permissions:
   contents: read
+
+# Runs never overlap, so two runs can never race on the database or the backup.
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+env:
+  DATA_REPO: codieshock-rgb/sports-card-sniper-data   # PRIVATE history repo (branch main)
+
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Restore alert history
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      # History is PRIVATE: it lives only in the Actions cache and the private DATA_REPO.
+      # Never add upload-artifact for state/, never commit it here, never print it.
+      - name: Restore database (Actions cache)
+        id: dbcache
+        if: ${{ !inputs.dry_run }}
+        uses: actions/cache/restore@v4
+        with:
+          path: state/sniper.db
+          key: sniper-db-${{ github.run_id }}
+          restore-keys: sniper-db-
+
+      - name: Restore backup-warning state
+        if: ${{ !inputs.dry_run }}
+        uses: actions/cache/restore@v4
+        with:
+          path: state/backup_state.json
+          key: sniper-bkstate-${{ github.run_id }}
+          restore-keys: sniper-bkstate-
+
+      # One-time: bring over the old seen.json / watch.json so nothing is re-alerted after the upgrade.
+      - name: Restore legacy history (first run after upgrade only)
+        if: ${{ !inputs.dry_run && steps.dbcache.outputs.cache-matched-key == '' }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -23,21 +80,50 @@ jobs:
             watch.json
           key: seen-${{ github.run_id }}
           restore-keys: seen-
-      - name: Install dependencies
-        run: python -m pip install requests
+
+      # Use the cache if it is healthy and not older/smaller than the private repo's latest
+      # snapshot; otherwise restore the newest verified snapshot. Missing token = cache only.
+      - name: Pick newest good history (cache vs private backup)
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          RESTORE_SNAPSHOT: ${{ inputs.restore_snapshot }}
+        run: python tools/restore_history.py auto
+
       - name: Search eBay and alert Telegram
+        id: scan
         env:
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scanner.py
-      - name: Save alert history
-        if: always()
+          SOLDCOMPS_API_KEY: ${{ secrets.SOLDCOMPS_API_KEY }}   # optional; empty = feature off
+          FORCE_RUN: ${{ inputs.force }}
+        run: python scanner.py ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      # Integrity check always; push to the private repo only after a successful scan, and only if
+      # no history table lost rows. Never fails the run (warning + max one Telegram warning a day).
+      - name: Back up history to private repo
+        if: ${{ always() && !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        run: python tools/backup_history.py
+
+      - name: Save database (Actions cache)
+        if: ${{ always() && !inputs.dry_run && hashFiles('state/sniper.db') != '' && hashFiles('state/.integrity_failed') == '' }}
         uses: actions/cache/save@v4
         with:
-          path: |
-            seen.json
-            comps.json
-            watch.json
-          key: seen-${{ github.run_id }}
+          path: state/sniper.db
+          key: sniper-db-${{ github.run_id }}
+
+      - name: Save backup-warning state
+        if: ${{ always() && !inputs.dry_run && hashFiles('state/backup_state.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: state/backup_state.json
+          key: sniper-bkstate-${{ github.run_id }}

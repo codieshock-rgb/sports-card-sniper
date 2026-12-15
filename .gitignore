@@ -1,0 +1,31 @@
+# Deal history is PRIVATE. It lives only in the Actions cache and the private repo
+# codieshock-rgb/sports-card-sniper-data, never in this public repo.
+state/
+data/
+*.db
+*.db.gz
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.restore-tmp
+*.corrupt
+*.before-restore-*
+manifest.json
+seen.json
+comps.json
+watch.json
+.snapshot_due
+backup_state.json
+# secrets / local env
+.env
+.env.*
+*.env
+*.pem
+*.key
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+dry_run_output/

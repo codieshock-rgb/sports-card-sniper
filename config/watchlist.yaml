@@ -1,0 +1,246 @@
+# Juiced Sports Cards - opportunity watchlist.
+# Add / remove players, card types and search terms here. No code changes needed.
+#
+# Player entry formats:
+#   - Patrick Mahomes                                  (plain name)
+#   - {name: Josh Allen, search: "josh allen bills"}   (custom search words when the name is ambiguous)
+#   - {name: Victor Wembanyama, misspellings: [wembanyana, wenbanyama]}
+# `demand` (1-5, optional) nudges the deal score for players that resell fast. Default by tier.
+#
+# Tiers: stars, emerging, rookies, prospects, legends. Every tier gets searched; the planner rotates
+# through them so cheap overlooked cards ($5-$20) get as much attention as superstar cards.
+
+players:
+  football:
+    stars:
+      - Patrick Mahomes
+      - {name: Josh Allen, search: "josh allen bills"}
+      - Lamar Jackson
+      - Joe Burrow
+      - Justin Jefferson
+      - {name: Ja'Marr Chase, misspellings: [jamar chase, jamarr chase]}
+      - CeeDee Lamb
+      - Jalen Hurts
+      - Puka Nacua
+      - Amon-Ra St. Brown
+      - Jahmyr Gibbs
+      - Saquon Barkley
+      - Bijan Robinson
+      - Jayden Daniels
+      - C.J. Stroud
+    emerging:
+      - Caleb Williams
+      - Drake Maye
+      - Malik Nabers
+      - Brock Bowers
+      - Marvin Harrison Jr
+      - Bo Nix
+      - Ladd McConkey
+      - Brian Thomas Jr
+      - Jaxon Smith-Njigba
+      - Sam LaPorta
+      - Aidan Hutchinson
+      - Jameson Williams
+    rookies:
+      - Cam Ward
+      - Travis Hunter
+      - Ashton Jeanty
+      - Shedeur Sanders
+      - Tetairoa McMillan
+      - Emeka Egbuka
+      - Tyler Shough
+      - Omarion Hampton
+      - Jaxson Dart
+      - TreVeyon Henderson
+      - Colston Loveland
+      - Tyler Warren
+      - Abdul Carter
+      - Derrick Moore
+    prospects:
+      - Arch Manning
+      - Dylan Raiola
+      - Drew Allar
+      - Dante Moore
+      - Garrett Nussmeier
+      - LaNorris Sellers
+      - Cade Klubnik
+      - Jeremiah Smith
+      - Ryan Williams
+      - Fernando Mendoza
+    legends:
+      - Tom Brady
+      - Peyton Manning
+      - Jerry Rice
+      - Barry Sanders
+      - Joe Montana
+      - Walter Payton
+      - Dan Marino
+      - Emmitt Smith
+      - Calvin Johnson
+  basketball:
+    stars:
+      - {name: Victor Wembanyama, misspellings: [wembanyana, wenbanyama, wembanayama]}
+      - LeBron James
+      - Stephen Curry
+      - {name: Luka Doncic, misspellings: [luka doncich, luka donic]}
+      - {name: Shai Gilgeous-Alexander, search: "gilgeous-alexander", misspellings: [gilgeous alexender, shai gilgeous]}
+      - Anthony Edwards
+      - {name: Nikola Jokic, misspellings: [jokich, nikola jokie]}
+      - {name: Giannis Antetokounmpo, search: "giannis", misspellings: [antetokoumpo, antetokounpo]}
+      - Jayson Tatum
+      - Ja Morant
+    emerging:
+      - Paolo Banchero
+      - Chet Holmgren
+      - Cade Cunningham
+      - Jalen Brunson
+      - Stephon Castle
+      - Zaccharie Risacher
+      - Reed Sheppard
+      - Jalen Williams
+    rookies:
+      - Cooper Flagg
+      - Dylan Harper
+      - Ace Bailey
+      - VJ Edgecombe
+      - Kon Knueppel
+    prospects:
+      - AJ Dybantsa
+      - Darryn Peterson
+      - Cameron Boozer
+    legends:
+      - Michael Jordan
+      - Kobe Bryant
+      - Shaquille O'Neal
+      - Larry Bird
+      - Magic Johnson
+      - Tim Duncan
+  baseball:
+    stars:
+      - Shohei Ohtani
+      - Aaron Judge
+      - Juan Soto
+      - Bobby Witt Jr
+      - Elly De La Cruz
+      - Gunnar Henderson
+      - Julio Rodriguez
+      - Ronald Acuna Jr
+      - Paul Skenes
+      - Mike Trout
+      - Tarik Skubal
+    emerging:
+      - Jackson Holliday
+      - Jackson Chourio
+      - Wyatt Langford
+      - James Wood
+      - Corbin Carroll
+      - Riley Greene
+      - Roki Sasaki
+    rookies:
+      - Roman Anthony
+      - Dylan Crews
+      - Kristian Campbell
+      - Jac Caglianone
+    prospects:
+      - Konnor Griffin
+      - JJ Wetherholt
+      - Travis Bazzana
+      - Kevin McGonigle
+      - Max Clark
+      - Ethan Salas
+      - Sebastian Walcott
+      - Leo De Vries
+      - Eli Willits
+      - Colt Emerson
+    legends:
+      - Mickey Mantle
+      - Ken Griffey Jr
+      - Derek Jeter
+      - Hank Aaron
+      - Willie Mays
+      - Cal Ripken
+  hockey:
+    stars:
+      - Connor McDavid
+      - Auston Matthews
+      - Nathan MacKinnon
+      - Cale Makar
+      - Sidney Crosby
+    emerging:
+      - Connor Bedard
+      - Macklin Celebrini
+      - Lane Hutson
+      - Moritz Seider
+      - Lucas Raymond
+    rookies:
+      - Ivan Demidov
+      - Matvei Michkov
+      - Michael Misa
+    prospects:
+      - Gavin McKenna
+    legends:
+      - Wayne Gretzky
+      - Mario Lemieux
+
+# How each tier is searched. {sport} is replaced with football/basketball/baseball/hockey.
+# Players are packed several per call using eBay's OR syntax: (name1, name2, name3) suffix.
+tier_suffixes:
+  stars: ["auto", "numbered", "psa 10", "rookie"]
+  emerging: ["auto", "numbered", "rookie"]
+  rookies: ["rookie auto", "rookie numbered", "rookie"]
+  prospects: ["1st bowman auto", "1st bowman", "auto"]
+  legends: ["auto", "psa", "numbered"]
+
+# How often each family should come round, in minutes (the planner favours overdue + productive searches).
+refresh_minutes:
+  firehose: 15
+  stars: 45
+  emerging: 60
+  rookies: 45
+  prospects: 60
+  legends: 120
+  card_types: 60
+  serials: 60
+  sloppy: 45
+  lots: 120
+
+tier_demand: {stars: 5, emerging: 4, rookies: 4, prospects: 3, legends: 4, unknown: 2}
+
+# Card-type searches, run per sport. Items in one list are OR-ed into a single call.
+card_types:
+  - [rookie auto, rpa, rookie patch auto]
+  - [patch auto, jersey auto, relic auto, memorabilia]
+  - [kaboom, downtown, manga, color blast, stained glass]
+  - [case hit, ssp, super short print, short print]
+  - [superfractor, gold refractor, orange refractor, red refractor]
+  - [prizm silver, prizm gold, prizm black, mojo, shimmer]
+  - [bowman chrome auto, 1st bowman chrome, chrome refractor auto]
+  - [printing plate, 1/1, one of one]
+  - [optic holo, select tie-dye, mosaic genesis, donruss rated rookie auto]
+
+# Serial-number searches (OR-ed). The title parser confirms the actual serial before anything is priced.
+serials:
+  - ["/5", "/10", "/15"]
+  - ["/25", "/49", "/50"]
+  - ["/75", "/99", "/100"]
+  - ["/199", "/2026", "/250"]
+
+# "Sloppy listing" searches: generic titles, missing names, misspellings. Fewer buyers find these.
+sloppy:
+  generic_titles:
+    - [football card auto, football card numbered, football card signed]
+    - [basketball card auto, basketball card numbered, basketball card signed]
+    - [baseball card auto, baseball card numbered, baseball card signed]
+    - [hockey card auto, hockey card numbered]
+    - [rookie card auto, rc auto card, autograph card]
+    - [refractor card, numbered card, serial numbered]
+  misspellings:                 # typo'd set and term names (player typos come from the player list)
+    - [prism rookie, refactor, panani prizm, toppps chrome, bowmen chrome]
+    - [rookie atuo, autgraph, autograh, numberd, serial numberd]
+    - [optik holo, mozaic, donruss optick, slect prizm, chrom refractor]
+  auto_player_typos: true       # also generate typos of star names (drop/double a letter)
+
+lots:
+  - [lot auto, lot numbered, lot rookie auto]
+  - [collection auto, binder auto, shoebox cards]
+  - [psa lot, graded lot, numbered lot]

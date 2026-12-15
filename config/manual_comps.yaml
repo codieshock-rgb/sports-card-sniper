@@ -1,0 +1,19 @@
+# Manual sold comps - real sales YOU looked up (130point, eBay sold search, Card Ladder, etc.).
+# The scanner treats these as actual sold comps (highest confidence) for the exact card described.
+# Only add real sales. Each entry needs the card fields that identify it and a list of sales.
+#
+# Fields (leave out what doesn't apply): player, year, set, parallel, serial (print run, e.g. 99),
+# auto (true/false), grade (e.g. "psa 10", leave out for raw), card_number.
+# sales: list of {price: total the buyer paid incl. shipping, date: YYYY-MM-DD}
+#
+# Example (commented out - not a real comp):
+# - player: Tyler Shough
+#   year: 2025
+#   set: topps chrome
+#   parallel: refractor
+#   auto: false
+#   sales:
+#     - {price: 12.50, date: 2026-12-10}
+#     - {price: 11.00, date: 2026-12-08}
+#     - {price: 14.25, date: 2026-12-02}
+[]

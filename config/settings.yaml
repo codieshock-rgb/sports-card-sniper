@@ -1,0 +1,133 @@
+# Juiced Sports Cards - deal scanner settings.
+# Edit this file on GitHub (pencil icon) to change behaviour. No code changes needed.
+# Money values are US dollars. Percentages are written as percent (13.25 means 13.25%).
+# Secrets (eBay keys, Telegram token) are NEVER stored here - they live in GitHub Secrets.
+
+business_name: Juiced Sports Cards
+alert_header: "JUICED"          # short tag shown at the top of every Telegram alert
+timezone: America/Detroit
+
+# ---------------------------------------------------------------- eBay API budget
+ebay:
+  marketplace: EBAY_US
+  category_singles: "261328"     # Sports Trading Card Singles
+  category_lots: "261329"        # Sports Trading Card Lots
+  daily_call_limit: 5000         # Browse API limit today. Change to 25000 once eBay approves the increase.
+  daily_target_pct: 90           # never plan to use more than this % of the daily limit
+  runs_per_day: 96               # cron-job.org fires every 15 minutes
+  max_calls_per_run: 0           # 0 = automatic (target / runs_per_day, ~46 at 5,000/day)
+  search_limit: 200              # results per search call (200 is eBay's max and costs the same 1 call)
+  us_only: true                  # only listings located in the US (no slow international shipping / customs)
+  use_rate_limit_api: true       # ask eBay's Developer Analytics API how many calls are left (free, not a Browse call)
+  min_run_interval_min: 10       # skip a run that starts <10 min after the last one (stops double triggers)
+  budget_split_pct:              # how each run's calls are shared out (unused calls roll down the list)
+    tracking: 8                  # re-checking alerted auctions (last call, final price)
+    discovery: 52                # searching for new listings
+    pricing: 32                  # comp lookups for the best candidates
+    grade: 8                     # PSA 10 checks for grade flips
+  timeout_sec: 25
+  max_retries: 3
+
+# ---------------------------------------------------------------- what to look at
+discovery:
+  price_min: 3                   # ignore listings cheaper than this (price + shipping)
+  price_max: 100                 # Codie's cap: price + shipping must be under this
+  auction_window_min: 180        # auctions ending in the next 3 hours
+  bin_lookback_min: 25           # Buy It Now listed since the last run (+ overlap)
+  modes: [auction_ending, bin_new]   # remove bin_new to go back to auctions only
+  include_lots: true
+  lot_price_max: 60
+  firehose: true                 # newest Buy It Now singles across the whole category, every run
+  # Unlicensed / junk brands Codie never buys (Dec 2026). Matched as whole words in the title.
+  excluded_brands: [leaf, wild card, sage, onyx, press pass]
+  excluded_terms: [reprint, custom, rp, facsimile, digital, nft, break, pick your, you pick,
+                   choose your, u pick, read description, damaged, creased, crease, novelty,
+                   art card, aceo, proxy, replica]
+
+# ---------------------------------------------------------------- pricing / comps
+pricing:
+  min_comps: 3                   # fewer matching comps than this = no estimate
+  cache_ttl_hours:
+    sold: 72                     # real sold comps
+    active_ask: 24               # active Buy It Now asks
+    none: 8                      # "no comps found" is cached too, so we don't re-spend calls
+  active_ask:
+    enabled: true
+    lowest_n: 3                  # estimate = average of the N cheapest exact-match asks...
+    haircut_pct: 5               # ...minus this %, because asks run above what cards sell for
+    max_confidence: 0.58         # active asks can never score above "worth investigating" (79)
+  soldcomps_io:                  # optional free sold-comps API (needs SOLDCOMPS_API_KEY secret)
+    enabled: true                # only used when the secret exists
+    monthly_credit_budget: 1900  # free plan = 2,000 credits/month
+    results_limit: 20            # 20 credits/search + 1 per sale returned => 40 credits/search
+    min_prescore: 70             # only verify candidates that already look like real deals
+    max_per_run: 2
+  manual_comps_file: config/manual_comps.yaml
+
+# ---------------------------------------------------------------- money math
+fees:
+  ebay_fvf_pct: 13.25            # eBay final value fee, trading cards, no Store (eBay help page, 2026)
+  ebay_per_order_fee_small: 0.30 # orders $10 or less
+  ebay_per_order_fee: 0.40       # orders over $10
+  resale_tax_pct: 6.0            # buyer's sales tax: eBay charges its fee on it too
+  promoted_pct: 0                # set to e.g. 3 if you usually promote listings
+  purchase_tax_pct: 6.0          # Michigan sales tax you pay when you buy
+  outbound_pwe_cost: 1.00        # envelope + stamp for cards that sell under the PWE threshold
+  outbound_bmwt_cost: 4.75       # bubble mailer with tracking
+  pwe_threshold: 20              # cards selling under this ship in a plain envelope
+  supplies_per_card: 0.50        # sleeve, toploader, team bag
+  unknown_shipping_estimate: 5.00  # used when eBay calculates shipping and doesn't show it
+  grading_cost: 25               # per card, PSA value tier incl. shipping both ways (rough)
+
+thresholds:
+  min_profit:                    # minimum estimated net profit by what you'd pay
+    - {max_cost: 20, profit: 5}
+    - {max_cost: 50, profit: 10}
+    - {max_cost: 100000, profit: 15}
+  min_roi_pct: 25                # minimum return on what you spend
+  min_id_confidence: 0.50        # skip cards we can't identify well enough to comp
+
+# ---------------------------------------------------------------- scoring + alerts
+scoring:
+  # Auctions climb toward market value, so an auction with time left is scored on a projected close:
+  # max(current bid, market x floor). Max bid in the alert is unaffected.
+  auction_final_minutes: 15      # inside this window, score on the current bid
+  auction_floor_60m: 0.50        # 15-60 min left: assume it closes at >= 50% of market
+  auction_floor_later: 0.65      # more than 60 min left: assume >= 65% of market
+  tiers:                         # score bands (0-100)
+    exceptional: 90
+    strong: 80
+    investigate: 70
+    watchlist: 50                # 50-69 is logged to the database but not sent
+alerts:
+  min_tier: investigate          # lowest tier that gets a Telegram alert: investigate | strong | exceptional
+                                 # (set to strong to only hear about deals backed by real sold comps)
+  max_per_run: 4                 # hard cap, best first
+  max_per_day: 25
+  realert_price_drop_pct: 10     # re-alert a listing only if its price fell at least this much...
+  realert_score_jump: 10         # ...or its score rose this much
+  last_call_min: 20              # re-ping alerted auctions ending within this many minutes
+  weekly_recap: {weekday: 6, hour: 20}   # Sunday 8 pm local
+  sleeper_alerts: {enabled: true, max_per_day: 3, max_price: 15, max_print_run: 25}
+  lot_alerts: {enabled: true, max_per_day: 3}
+
+history:
+  # How long history rows are kept (days). The database is backed up after every run to the
+  # PRIVATE repo codieshock-rgb/sports-card-sniper-data (never to this public repo).
+  retention_days: {listings: 45, price_history: 45, scores: 45, comps: 90, alerts: 120, runs: 30}
+  backup:
+    repo: codieshock-rgb/sports-card-sniper-data   # private; token = repo secret DATA_REPO_TOKEN
+    branch: main
+    keep_daily_snapshots: 30
+    gzip_over_kb: 512            # store deals.db.gz instead of deals.db above this size
+    max_file_mb: 95              # GitHub rejects files over 100 MB; refuse to push above this
+
+grade_flip:
+  enabled: true
+  min_cost: 10                   # only raw cards that cost at least this (or autos / numbered)
+  min_multiple: 3                # PSA 10 value must be >= 3x what you pay
+  min_profit_if_10: 40           # net profit if it gets a 10, after grading
+  max_per_day: 5
+
+holds:                           # long-term holds: alert at or under comp, not only under it
+  - {query: "dylan raiola auto", max_price: 100}

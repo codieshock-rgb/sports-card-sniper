@@ -1,0 +1,1565 @@
+{
+ "_note": "SYNTHETIC sample data in eBay Browse API shape - not real listings or prices.",
+ "listings": [
+  {
+   "itemId": "v1|1000000001|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm Rookie RC #301 Commanders",
+   "price": {
+    "value": "0.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "AUCTION"
+   ],
+   "itemEndDate": "+12m",
+   "itemOriginDate": "-6d",
+   "itemCreationDate": "-6d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000001",
+   "seller": {
+    "username": "seller_001",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.25",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles",
+   "currentBidPrice": {
+    "value": "19.50",
+    "currency": "USD"
+   },
+   "bidCount": 3,
+   "watchCount": 11
+  },
+  {
+   "itemId": "v1|1000000002|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "54.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000002",
+   "seller": {
+    "username": "seller_002",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000003|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "57.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000003",
+   "seller": {
+    "username": "seller_003",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000004|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "59.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000004",
+   "seller": {
+    "username": "seller_004",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000005|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "62.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000005",
+   "seller": {
+    "username": "seller_005",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000006|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "64.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000006",
+   "seller": {
+    "username": "seller_006",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000007|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "69.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000007",
+   "seller": {
+    "username": "seller_007",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000008|0",
+   "title": "2024 Panini Prizm Jayden Daniels Silver Prizm RC #301 Rookie",
+   "price": {
+    "value": "72.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000008",
+   "seller": {
+    "username": "seller_008",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000009|0",
+   "title": "2024 Panini Prizm Jayden Daniels Rookie RC #301 Base",
+   "price": {
+    "value": "6.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-9d",
+   "itemCreationDate": "-9d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000009",
+   "seller": {
+    "username": "seller_009",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000010|0",
+   "title": "2025 Topps Chrome Cam Ward Orange Refractor /25 RC Titans",
+   "price": {
+    "value": "42.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE",
+    "BEST_OFFER"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-6m",
+   "itemCreationDate": "-6m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000010",
+   "seller": {
+    "username": "seller_010",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "3.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles",
+   "watchCount": 4
+  },
+  {
+   "itemId": "v1|1000000011|0",
+   "title": "2025 Topps Chrome Cam Ward Orange Refractor RC /25",
+   "price": {
+    "value": "118.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-12d",
+   "itemCreationDate": "-12d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000011",
+   "seller": {
+    "username": "seller_011",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000012|0",
+   "title": "2025 Topps Chrome Cam Ward Orange Refractor RC /25",
+   "price": {
+    "value": "125.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-12d",
+   "itemCreationDate": "-12d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000012",
+   "seller": {
+    "username": "seller_012",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000013|0",
+   "title": "2025 Topps Chrome Cam Ward Orange Refractor RC /25",
+   "price": {
+    "value": "129.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-12d",
+   "itemCreationDate": "-12d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000013",
+   "seller": {
+    "username": "seller_013",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000014|0",
+   "title": "2025 Topps Chrome Cam Ward Orange Refractor RC /25",
+   "price": {
+    "value": "140.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-12d",
+   "itemCreationDate": "-12d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000014",
+   "seller": {
+    "username": "seller_014",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000015|0",
+   "title": "2023-24 Prizm Wembanyana Silver Prizm Rookie #136 Spurs",
+   "price": {
+    "value": "64.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-3m",
+   "itemCreationDate": "-3m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000015",
+   "seller": {
+    "username": "seller_015",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "5.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000016|0",
+   "title": "2023-24 Panini Prizm Victor Wembanyama Silver Prizm RC #136",
+   "price": {
+    "value": "149.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-20d",
+   "itemCreationDate": "-20d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000016",
+   "seller": {
+    "username": "seller_016",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000017|0",
+   "title": "2023-24 Panini Prizm Victor Wembanyama Silver Prizm RC #136",
+   "price": {
+    "value": "155.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-20d",
+   "itemCreationDate": "-20d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000017",
+   "seller": {
+    "username": "seller_017",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000018|0",
+   "title": "2023-24 Panini Prizm Victor Wembanyama Silver Prizm RC #136",
+   "price": {
+    "value": "160.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-20d",
+   "itemCreationDate": "-20d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000018",
+   "seller": {
+    "username": "seller_018",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000019|0",
+   "title": "2023-24 Panini Prizm Victor Wembanyama Silver Prizm RC #136",
+   "price": {
+    "value": "168.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-20d",
+   "itemCreationDate": "-20d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000019",
+   "seller": {
+    "username": "seller_019",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000020|0",
+   "title": "2023-24 Panini Prizm Victor Wembanyama Silver Prizm RC #136",
+   "price": {
+    "value": "175.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-20d",
+   "itemCreationDate": "-20d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000020",
+   "seller": {
+    "username": "seller_020",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000021|0",
+   "title": "2024 Topps Chrome Paul Skenes Refractor Rookie RC #212 Pirates",
+   "price": {
+    "value": "0.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "AUCTION"
+   ],
+   "itemEndDate": "+95m",
+   "itemOriginDate": "-5d",
+   "itemCreationDate": "-5d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000021",
+   "seller": {
+    "username": "seller_021",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles",
+   "currentBidPrice": {
+    "value": "21.00",
+    "currency": "USD"
+   },
+   "bidCount": 4
+  },
+  {
+   "itemId": "v1|1000000022|0",
+   "title": "2024 Topps Chrome Paul Skenes Refractor RC #212 PSA 10 Gem Mint",
+   "price": {
+    "value": "165.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-30d",
+   "itemCreationDate": "-30d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000022",
+   "seller": {
+    "username": "seller_022",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000023|0",
+   "title": "2024 Topps Chrome Paul Skenes Refractor RC #212 PSA 10 Gem Mint",
+   "price": {
+    "value": "172.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-30d",
+   "itemCreationDate": "-30d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000023",
+   "seller": {
+    "username": "seller_023",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000024|0",
+   "title": "2024 Topps Chrome Paul Skenes Refractor RC #212 PSA 10 Gem Mint",
+   "price": {
+    "value": "180.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-30d",
+   "itemCreationDate": "-30d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000024",
+   "seller": {
+    "username": "seller_024",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000025|0",
+   "title": "2024 Leaf Metal Drew Allar Auto Gold /10",
+   "price": {
+    "value": "25.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "AUCTION"
+   ],
+   "itemEndDate": "+50m",
+   "itemOriginDate": "-3d",
+   "itemCreationDate": "-3d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000025",
+   "seller": {
+    "username": "seller_025",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles",
+   "currentBidPrice": {
+    "value": "25.00",
+    "currency": "USD"
+   },
+   "bidCount": 2
+  },
+  {
+   "itemId": "v1|1000000026|0",
+   "title": "Tom Brady 2000 Bowman Chrome Rookie RP Reprint",
+   "price": {
+    "value": "4.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-5m",
+   "itemCreationDate": "-5m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000026",
+   "seller": {
+    "username": "seller_026",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000027|0",
+   "title": "2023 Prizm CJ Stroud Silver Rookie crease see pics",
+   "price": {
+    "value": "20.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-5m",
+   "itemCreationDate": "-5m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000027",
+   "seller": {
+    "username": "seller_027",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000028|0",
+   "title": "2024 Prizm Caleb Williams Gold /10 Rookie",
+   "price": {
+    "value": "450.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-5m",
+   "itemCreationDate": "-5m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000028",
+   "seller": {
+    "username": "seller_028",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000029|0",
+   "title": "2024 Panini Donruss Optic Malik Nabers Holo Rated Rookie #250",
+   "price": {
+    "value": "9.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-4m",
+   "itemCreationDate": "-4m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000029",
+   "seller": {
+    "username": "seller_029",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000030|0",
+   "title": "2024 Donruss Optic Malik Nabers Holo Rated Rookie RC #250",
+   "price": {
+    "value": "8.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10d",
+   "itemCreationDate": "-10d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000030",
+   "seller": {
+    "username": "seller_030",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000031|0",
+   "title": "2024 Donruss Optic Malik Nabers Holo Rated Rookie RC #250",
+   "price": {
+    "value": "9.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10d",
+   "itemCreationDate": "-10d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000031",
+   "seller": {
+    "username": "seller_031",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000032|0",
+   "title": "2024 Donruss Optic Malik Nabers Holo Rated Rookie RC #250",
+   "price": {
+    "value": "9.50",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10d",
+   "itemCreationDate": "-10d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000032",
+   "seller": {
+    "username": "seller_032",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000033|0",
+   "title": "2024 Donruss Optic Malik Nabers Holo Rated Rookie RC #250",
+   "price": {
+    "value": "10.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10d",
+   "itemCreationDate": "-10d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000033",
+   "seller": {
+    "username": "seller_033",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000034|0",
+   "title": "2024 Donruss Optic Malik Nabers Holo Rated Rookie RC #250",
+   "price": {
+    "value": "11.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10d",
+   "itemCreationDate": "-10d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000034",
+   "seller": {
+    "username": "seller_034",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000035|0",
+   "title": "football card rookie auto numbered /10 sticker",
+   "price": {
+    "value": "9.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-2m",
+   "itemCreationDate": "-2m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000035",
+   "seller": {
+    "username": "seller_035",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "1.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000036|0",
+   "title": "Lot of 15 football cards Jayden Daniels auto /99 + rookies",
+   "price": {
+    "value": "38.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-8m",
+   "itemCreationDate": "-8m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000036",
+   "seller": {
+    "username": "seller_036",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.99",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "lots"
+  },
+  {
+   "itemId": "v1|1000000037|0",
+   "title": "2025 Bowman Chrome U Dylan Raiola Auto Refractor /499 Oregon",
+   "price": {
+    "value": "58.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-7m",
+   "itemCreationDate": "-7m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000037",
+   "seller": {
+    "username": "seller_037",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000038|0",
+   "title": "2025 Bowman Chrome University Dylan Raiola Auto Refractor /499",
+   "price": {
+    "value": "60.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-15d",
+   "itemCreationDate": "-15d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000038",
+   "seller": {
+    "username": "seller_038",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000039|0",
+   "title": "2025 Bowman Chrome University Dylan Raiola Auto Refractor /499",
+   "price": {
+    "value": "66.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-15d",
+   "itemCreationDate": "-15d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000039",
+   "seller": {
+    "username": "seller_039",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000040|0",
+   "title": "2025 Bowman Chrome University Dylan Raiola Auto Refractor /499",
+   "price": {
+    "value": "70.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-15d",
+   "itemCreationDate": "-15d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000040",
+   "seller": {
+    "username": "seller_040",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000041|0",
+   "title": "2025 Bowman Chrome University Dylan Raiola Auto Refractor /499",
+   "price": {
+    "value": "75.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-15d",
+   "itemCreationDate": "-15d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000041",
+   "seller": {
+    "username": "seller_041",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000042|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "70.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-10m",
+   "itemCreationDate": "-10m",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000042",
+   "seller": {
+    "username": "seller_042",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "CALCULATED"
+    }
+   ],
+   "_category": "singles",
+   "marketingPrice": {
+    "originalPrice": {
+     "value": "95.00",
+     "currency": "USD"
+    },
+    "discountPercentage": "20",
+    "priceTreatment": "MARKDOWN"
+   }
+  },
+  {
+   "itemId": "v1|1000000043|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "130.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-25d",
+   "itemCreationDate": "-25d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000043",
+   "seller": {
+    "username": "seller_043",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000044|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "138.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-25d",
+   "itemCreationDate": "-25d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000044",
+   "seller": {
+    "username": "seller_044",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000045|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "145.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-25d",
+   "itemCreationDate": "-25d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000045",
+   "seller": {
+    "username": "seller_045",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000046|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "150.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-25d",
+   "itemCreationDate": "-25d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000046",
+   "seller": {
+    "username": "seller_046",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  },
+  {
+   "itemId": "v1|1000000047|0",
+   "title": "2024 Bowman Chrome Konnor Griffin 1st Bowman Auto Blue Refractor /150",
+   "price": {
+    "value": "160.00",
+    "currency": "USD"
+   },
+   "buyingOptions": [
+    "FIXED_PRICE"
+   ],
+   "itemEndDate": "+5d",
+   "itemOriginDate": "-25d",
+   "itemCreationDate": "-25d",
+   "itemWebUrl": "https://www.ebay.com/itm/1000000047",
+   "seller": {
+    "username": "seller_047",
+    "feedbackPercentage": "99.8",
+    "feedbackScore": 512
+   },
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "USD"
+     }
+    }
+   ],
+   "_category": "singles"
+  }
+ ],
+ "items": {
+  "v1|1999999999|0": {
+   "itemId": "v1|1999999999|0",
+   "title": "2024 Topps Chrome Bo Nix Refractor RC #150",
+   "price": {
+    "value": "36.00",
+    "currency": "USD"
+   },
+   "currentBidPrice": {
+    "value": "36.00",
+    "currency": "USD"
+   },
+   "bidCount": 6,
+   "uniqueBidderCount": 3,
+   "itemEndDate": "+9m",
+   "buyingOptions": [
+    "AUCTION"
+   ],
+   "shippingOptions": [
+    {
+     "shippingCostType": "FIXED",
+     "shippingCost": {
+      "value": "4.00",
+      "currency": "USD"
+     }
+    }
+   ]
+  }
+ },
+ "seed_alerts": [
+  {
+   "item_id": "v1|1999999999|0",
+   "kind": "deal",
+   "tier": "investigate",
+   "score": 74,
+   "price": 30.0,
+   "shipping": 4.0,
+   "max_buy": 48.0,
+   "market_value": 70.0,
+   "comp_type": "active_ask",
+   "end_time": "+9m",
+   "title": "2024 Topps Chrome Bo Nix Refractor RC #150",
+   "url": "https://www.ebay.com/itm/1999999999"
+  }
+ ],
+ "soldcomps": {
+  "2025 topps chrome cam ward orange refractor /25": {
+   "count": 6,
+   "returned": 6,
+   "credits": {
+    "charged": 26
+   },
+   "items": [
+    {
+     "title": "2025 Topps Chrome Cam Ward Orange Refractor RC /25",
+     "sold_price": {
+      "value": 112.0
+     },
+     "shipping": {
+      "value": 0
+     },
+     "sold_at": "-3d",
+     "best_offer_price_known": true,
+     "flags": []
+    },
+    {
+     "title": "2025 Topps Chrome Cam Ward Orange Refractor Rookie 11/25",
+     "sold_price": {
+      "value": 105.0
+     },
+     "shipping": {
+      "value": 4.5
+     },
+     "sold_at": "-6d",
+     "best_offer_price_known": true,
+     "flags": []
+    },
+    {
+     "title": "2025 Topps Chrome Cam Ward Orange Refractor /25 RC",
+     "sold_price": {
+      "value": 120.0
+     },
+     "shipping": {
+      "value": 0
+     },
+     "sold_at": "-9d",
+     "best_offer_price_known": true,
+     "flags": []
+    },
+    {
+     "title": "2025 Topps Chrome Cam Ward Orange Refractor /25",
+     "sold_price": {
+      "value": 99.0
+     },
+     "shipping": {
+      "value": 5
+     },
+     "sold_at": "-12d",
+     "best_offer_price_known": true,
+     "flags": []
+    },
+    {
+     "title": "2025 Topps Chrome Cam Ward Orange Refractor /25 RC Titans",
+     "sold_price": {
+      "value": 116.0
+     },
+     "shipping": {
+      "value": 0
+     },
+     "sold_at": "-15d",
+     "best_offer_price_known": true,
+     "flags": []
+    },
+    {
+     "title": "2025 Topps Chrome Cam Ward Gold Refractor /50",
+     "sold_price": {
+      "value": 80.0
+     },
+     "shipping": {
+      "value": 0
+     },
+     "sold_at": "-4d",
+     "best_offer_price_known": true,
+     "flags": []
+    }
+   ]
+  }
+ }
+}
