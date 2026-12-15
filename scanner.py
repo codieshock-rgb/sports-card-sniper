@@ -22,18 +22,29 @@ import requests
 MAX_BID = 100.0           # current bid + shipping must be under this
 ENDING_WITHIN_MIN = 60    # auctions ending in the next hour
 NEW_BIN_WITHIN_MIN = 60   # Buy It Now listed in the last hour
-DISCOUNT = 0.40           # bid must be at least 40% under the comp median
+DISCOUNT = 0.20           # price must be at least 20% under the comp median
 MIN_COMPS = 3             # skip cards with fewer matching listings
-MAX_COMP_LOOKUPS = 20     # keeps API calls well under eBay's daily limit
+MAX_COMP_LOOKUPS = 25     # fresh comp searches per run (cached comps are free)
+COMP_TTL_HOURS = 24
+COMP_FILE = 'comps.json'
 EBAY_FEE = 0.1325
 SEEN_FILE = 'seen.json'
 ET = ZoneInfo('America/Detroit')
 
+# Each run searches half of this list (alternating), so all of it is covered every 30 min.
 QUERIES = [
+    # core sets
     'topps chrome football rookie', 'bowman chrome football',
     'prizm football rookie', 'optic football rookie', 'donruss football rookie auto',
     'football rookie auto /', 'football refractor numbered',
     'prizm basketball rookie', 'topps chrome basketball rookie',
+    # players he flips
+    'tyler shough', 'emeka egbuka', 'drew allar', 'cam ward rookie', 'jayden daniels',
+    # hot parallels
+    'football gold /50', 'football /25 rookie', 'football auto /99', 'color blast', 'kaboom',
+    # typos: fewer bidders find these
+    'prism football rookie', 'refactor football', 'autograph football rookie /',
+    'toppps chrome', 'bowmen chrome', 'panani prizm', 'rookie atuo',
 ]
 HOLD_QUERIES = ['dylan raiola auto']
 
@@ -124,6 +135,21 @@ def total_cost(item):
         return None, None
 
 
+def load_comps():
+    try:
+        with open(COMP_FILE) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    cutoff = datetime.now(timezone.utc).timestamp() - COMP_TTL_HOURS * 3600
+    return {k: v for k, v in data.items() if v[2] >= cutoff}
+
+
+def save_comps(comps):
+    with open(COMP_FILE, 'w') as f:
+        json.dump(comps, f)
+
+
 def card_traits(title):
     t = title.lower()
     return {
@@ -143,6 +169,11 @@ def comp_query(title):
 def same_card(a, b):
     return (a['year'] == b['year'] and a['serial'] == b['serial']
             and a['auto'] == b['auto'] and a['graded'] == b['graded'])
+
+
+def comp_key(title):
+    t = card_traits(title)
+    return f"{comp_query(title)}|{t['year']}|{t['serial']}|{t['auto']}|{t['graded']}"
 
 
 def comp_median(headers, item):
@@ -171,7 +202,10 @@ def scan():
     alerted = load_seen()
     candidates, checked = {}, set()
 
-    searches = [(q, h, kind) for q, h in [(q, False) for q in QUERIES] + [(q, True) for q in HOLD_QUERIES]
+    half = (int(now.timestamp() // 900)) % 2
+    run_queries = QUERIES[half::2]
+    comps = load_comps()
+    searches = [(q, h, kind) for q, h in [(q, False) for q in run_queries] + [(q, True) for q in HOLD_QUERIES]
                 for kind in ('AUCTION', 'FIXED_PRICE')]
     for q, hold, kind in searches:
         sort = 'endingSoonest' if kind == 'AUCTION' else 'newlyListed'
@@ -196,12 +230,18 @@ def scan():
                 continue
             candidates[iid] = (item, hold, when, price, ship, kind)
 
-    picks, lookups = [], 0
+    picks, lookups, cached = [], 0, 0
     for iid, (item, hold, end, price, ship, kind) in sorted(candidates.items(), key=lambda kv: (kv[1][5] != 'AUCTION', kv[1][2])):
-        if lookups >= MAX_COMP_LOOKUPS:
-            break
-        lookups += 1
-        median, n = comp_median(headers, item)
+        key = comp_key(item.get('title', ''))
+        if key in comps:
+            median, n = comps[key][0], comps[key][1]
+            cached += 1
+        else:
+            if lookups >= MAX_COMP_LOOKUPS:
+                continue
+            lookups += 1
+            median, n = comp_median(headers, item)
+            comps[key] = [median, n, now.timestamp()]
         if not median:
             continue
         cost = price + ship
@@ -234,8 +274,9 @@ def scan():
         alerted.add(item['itemId'])
 
     save_seen(alerted)
+    save_comps(comps)
     print(f'\nChecked {len(checked)} listings, {len(candidates)} in window under ${MAX_BID:.0f}, '
-          f'{lookups} comped, {len(picks)} sent.')
+          f'{lookups} new comps + {cached} cached, {len(picks)} sent.')
 
 
 if __name__ == '__main__':
