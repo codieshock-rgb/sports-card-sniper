@@ -129,7 +129,7 @@ alerts:
   min_tier: investigate          # lowest tier that gets a Telegram alert: investigate | strong | exceptional
                                  # (set to strong to only hear about deals backed by real sold comps)
   max_per_run: 4                 # hard cap, best first
-  max_per_day: 25
+  max_per_day: 50               # raised from 25 on Dec 15 2026 (cap was hit by 5 pm)
   realert_price_drop_pct: 10     # re-alert a listing only if its price fell at least this much...
   realert_score_jump: 10         # ...or its score rose this much
   last_call_min: 20              # re-ping alerted auctions ending within this many minutes
