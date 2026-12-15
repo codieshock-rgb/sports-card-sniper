@@ -174,10 +174,72 @@ def same_card(a, b):
 
 def comp_key(title):
     t = card_traits(title)
-    return f"v2|{comp_query(title)}|{t['year']}|{t['serial']}|{t['auto']}|{t['graded']}"
+    return f"v3|{comp_query(title)}|{t['year']}|{t['serial']}|{t['auto']}|{t['graded']}"
+
+
+POINT_URL = 'https://back.130point.com/sales/'
+POINT_STATE = {'blocked': False, 'tries': 0, 'hits': 0, 'status': None}
+
+
+def sold_comp_130point(title, traits):
+    """Recent eBay solds for the same card from 130point. Returns (avg, n) or (None, 0).
+    Gives up for the rest of the run after the first block."""
+    if POINT_STATE['blocked']:
+        return None, 0
+    POINT_STATE['tries'] += 1
+    try:
+        r = requests.post(POINT_URL, timeout=20,
+                          data={'query': comp_query(title), 'type': '2', 'subcat': '-1',
+                                'sort': 'EndTimeSoonest'},
+                          headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                                   'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+                                   'Origin': 'https://130point.com',
+                                   'Referer': 'https://130point.com/sales/'})
+    except requests.RequestException as exc:
+        POINT_STATE['status'] = f'error {exc.__class__.__name__}'
+        POINT_STATE['blocked'] = True
+        return None, 0
+    POINT_STATE['status'] = r.status_code
+    if r.status_code != 200 or 'cloudflare' in r.text[:3000].lower():
+        POINT_STATE['blocked'] = True
+        return None, 0
+    prices = []
+    for row in re.split(r'<tr\b', r.text)[1:]:
+        m = re.search(r'data-price="([\d.]+)"', row) or re.search(r'\$\s?([\d,]+\.\d{2})', row)
+        if not m:
+            continue
+        text = re.sub(r'<[^>]+>', ' ', row)
+        if banned(text) or not same_card(traits, card_traits(text)):
+            continue
+        cur = re.search(r'data-currency="([A-Z]+)"', row)
+        if cur and cur.group(1) != 'USD':
+            continue
+        try:
+            prices.append(float(m.group(1).replace(',', '')))
+        except ValueError:
+            pass
+        if len(prices) >= 10:  # newest 10 solds
+            break
+    if len(prices) < MIN_COMPS:
+        return None, len(prices)
+    POINT_STATE['hits'] += 1
+    prices.sort()
+    if len(prices) >= 6:  # drop the high and low sale
+        prices = prices[1:-1]
+    return statistics.median(prices), len(prices)
 
 
 def comp_median(headers, item):
+    """Comp from 130point solds when reachable; otherwise the low end of BIN asks."""
+    title = item.get('title', '')
+    sold, n = sold_comp_130point(title, card_traits(title))
+    if sold:
+        return sold, n, 'solds'
+    ask, n = ask_comp(headers, item)
+    return ask, n, 'asks'
+
+
+def ask_comp(headers, item):
     title = item.get('title', '')
     traits = card_traits(title)
     prices = []
@@ -247,13 +309,14 @@ def scan():
         key = comp_key(item.get('title', ''))
         if key in comps:
             median, n = comps[key][0], comps[key][1]
+            src = comps[key][3] if len(comps[key]) > 3 else 'asks'
             cached += 1
         else:
             if lookups >= MAX_COMP_LOOKUPS:
                 continue
             lookups += 1
-            median, n = comp_median(headers, item)
-            comps[key] = [median, n, now.timestamp()]
+            median, n, src = comp_median(headers, item)
+            comps[key] = [median, n, now.timestamp(), src]
         if not median:
             continue
         cost = price + ship
@@ -266,20 +329,21 @@ def scan():
             max_bid = min(MAX_BID - ship, median - ship)  # long-term hold: pay up to comp
         if kind == 'AUCTION' and max_bid <= price:
             continue
-        picks.append((item, hold, end, price, ship, median, n, max_bid, kind))
+        picks.append((item, hold, end, price, ship, median, n, max_bid, kind, src))
 
-    for item, hold, end, price, ship, median, n, max_bid, kind in picks:
+    for item, hold, end, price, ship, median, n, max_bid, kind, src in picks:
+        basis = f'median of {n} recent solds' if src == 'solds' else f'low end of {n} BIN asks'
         tag = 'HOLD' if hold and not price + ship <= median * (1 - DISCOUNT) else 'DEAL'
         if kind == 'AUCTION':
             lines = [f"{tag} (auction): {item.get('title', 'Untitled')}",
                      f"Bid ${price:.2f} ({item.get('bidCount', 0)} bids) + ${ship:.2f} ship",
                      f"Ends {end.astimezone(ET):%-I:%M %p} ET",
-                     f"Comp ~${median:.0f} (low end of {n} BIN asks)",
+                     f"Comp ~${median:.0f} ({basis})",
                      f"Max bid ${max_bid:.0f}"]
         else:
             lines = [f"{tag} (Buy It Now): {item.get('title', 'Untitled')}",
                      f"${price:.2f} + ${ship:.2f} ship",
-                     f"Comp ~${median:.0f} (low end of {n} BIN asks)"]
+                     f"Comp ~${median:.0f} ({basis})"]
         msg = '\n'.join(lines + [item.get('itemWebUrl', '')])
         print('\n' + msg)
         send_telegram(msg)
@@ -289,6 +353,8 @@ def scan():
     save_comps(comps)
     print(f'\nChecked {len(checked)} listings, {len(candidates)} in window under ${MAX_BID:.0f}, '
           f'{lookups} new comps + {cached} cached, {len(picks)} sent.')
+    print(f"130point: last status {POINT_STATE['status']}, {POINT_STATE['hits']} sold comps "
+          f"from {POINT_STATE['tries']} tries{' (blocked, used asks)' if POINT_STATE['blocked'] else ''}.")
 
 
 if __name__ == '__main__':
