@@ -1,12 +1,51 @@
-"""eBay sports card listing candidates, not confirmed bargains.
-Requires EBAY_CLIENT_ID and EBAY_CLIENT_SECRET environment variables.
+"""juicedripzz eBay auction sniper.
+
+Every run: find single-card auctions ending soon and fresh Buy It Now
+listings under MAX_BID, compare each against what the same card is listed for right now
+(Buy It Now asks), and send the underpriced ones to Telegram.
+
+Note: eBay's public API has no sold-price data, so the comp here is the
+median of current Buy It Now asks for the same card. Double-check sold comps
+(130point / eBay sold) before bidding.
+
+Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 """
 import json
 import os
+import re
+import statistics
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
 import requests
 
+MAX_BID = 100.0           # current bid + shipping must be under this
+ENDING_WITHIN_MIN = 60    # auctions ending in the next hour
+NEW_BIN_WITHIN_MIN = 60   # Buy It Now listed in the last hour
+DISCOUNT = 0.40           # bid must be at least 40% under the comp median
+MIN_COMPS = 3             # skip cards with fewer matching listings
+MAX_COMP_LOOKUPS = 20     # keeps API calls well under eBay's daily limit
+EBAY_FEE = 0.1325
 SEEN_FILE = 'seen.json'
+ET = ZoneInfo('America/Detroit')
+
+QUERIES = [
+    'topps chrome football rookie', 'bowman chrome football',
+    'prizm football rookie', 'optic football rookie', 'donruss football rookie auto',
+    'football rookie auto /', 'football refractor numbered',
+    'prizm basketball rookie', 'topps chrome basketball rookie',
+]
+HOLD_QUERIES = ['dylan raiola auto']
+
+BANNED = ['leaf', 'wild card', 'sage', 'onyx', 'press pass', 'lot', 'lots',
+          'reprint', 'custom', 'rp', 'facsimile', 'damaged', 'crease', 'creased',
+          'digital', 'break', 'pick your', 'you pick', 'choose']
+NOISE = {'rc', 'rookie', 'card', 'cards', 'nfl', 'nba', 'football', 'basketball',
+         'mint', 'nm', 'invest', 'hot', 'sp', 'ssp', 'case', 'hit', 'pop', 'low',
+         'l@@k', 'look', 'wow', 'fire', '🔥', 'the', 'and', 'of', 'a', '-', '|'}
+
+SEARCH_URL = 'https://api.ebay.com/buy/browse/v1/item_summary/search'
+TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token'
 
 
 def load_seen():
@@ -17,110 +56,186 @@ def load_seen():
         return set()
 
 
-def save_seen(seen_ids):
+def save_seen(ids):
     with open(SEEN_FILE, 'w') as f:
-        json.dump(sorted(seen_ids)[-5000:], f)
+        json.dump(sorted(ids)[-5000:], f)
 
 
 def send_telegram(text):
-    token = os.environ.get('TELEGRAM_BOT_TOKEN')
-    chat_id = os.environ.get('TELEGRAM_CHAT_ID')
+    token = (os.environ.get('TELEGRAM_BOT_TOKEN') or '').strip()
+    chat_id = (os.environ.get('TELEGRAM_CHAT_ID') or '').strip()
     if not token or not chat_id:
         print('Telegram secrets missing; skipping alert.')
         return
-    try:
-        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
-                          data={'chat_id': chat_id, 'text': text,
-                                'disable_web_page_preview': 'true'}, timeout=30)
-        if not r.ok:
+    if token.lower().startswith('bot'):
+        token = token[3:]
+    for _ in range(2):
+        try:
+            r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
+                              data={'chat_id': chat_id, 'text': text,
+                                    'disable_web_page_preview': 'true'}, timeout=30)
+            if r.ok:
+                return
             print(f'Telegram error {r.status_code}: {r.text}')
-    except requests.RequestException as exc:
-        print(f'Telegram failed: {exc}')
-
-QUERIES = [
-    'football rookie card', 'basketball rookie card', 'baseball rookie card',
-    'hockey rookie card', 'soccer rookie card', 'UFC rookie card',
-    'PSA 10 sports card', 'BGS graded sports card', 'SGC graded sports card',
-]
-SEARCH_URL = 'https://api.ebay.com/buy/browse/v1/item_summary/search'
-TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token'
+            return
+        except requests.RequestException as exc:
+            print(f'Telegram failed: {exc}')
 
 
 def get_token():
-    client_id = os.environ['EBAY_CLIENT_ID']
-    client_secret = os.environ['EBAY_CLIENT_SECRET']
-    response = requests.post(
-        TOKEN_URL,
-        auth=(client_id, client_secret),
-        data={'grant_type': 'client_credentials',
-              'scope': 'https://api.ebay.com/oauth/api_scope'},
-        timeout=30,
-    )
-    response.raise_for_status()
-    return response.json()['access_token']
+    r = requests.post(TOKEN_URL, auth=(os.environ['EBAY_CLIENT_ID'], os.environ['EBAY_CLIENT_SECRET']),
+                      data={'grant_type': 'client_credentials',
+                            'scope': 'https://api.ebay.com/oauth/api_scope'}, timeout=30)
+    r.raise_for_status()
+    return r.json()['access_token']
+
+
+def search(headers, q, buying, limit=50, sort=None, max_price=None):
+    filt = [f'buyingOptions:{{{buying}}}', 'priceCurrency:USD']
+    if max_price:
+        filt.append(f'price:[0..{max_price}]')
+    params = {'q': q, 'limit': limit, 'filter': ','.join(filt),
+              'category_ids': '261328'}  # Sports Trading Card Singles
+    if sort:
+        params['sort'] = sort
+    try:
+        r = requests.get(SEARCH_URL, headers=headers, params=params, timeout=30)
+        r.raise_for_status()
+        return r.json().get('itemSummaries', [])
+    except (requests.RequestException, ValueError) as exc:
+        print(f'Search failed: {q}: {exc}')
+        return []
+
+
+def banned(title):
+    t = f' {title.lower()} '
+    return any(re.search(rf'(?<![a-z]){re.escape(b)}(?![a-z])', t) for b in BANNED)
+
+
+def total_cost(item):
+    try:
+        price = float(item['price']['value'])
+        if item.get('currentBidPrice'):
+            price = float(item['currentBidPrice']['value'])
+        opts = item.get('shippingOptions') or []
+        ship = float((opts[0].get('shippingCost') or {}).get('value', 0)) if opts else 0.0
+        return price, ship
+    except (KeyError, TypeError, ValueError):
+        return None, None
+
+
+def card_traits(title):
+    t = title.lower()
+    return {
+        'year': (re.findall(r'\b(20[0-3]\d)\b', t) or [None])[0],
+        'serial': (re.findall(r'/\s?(\d{1,4})\b', t) or [None])[0],
+        'auto': bool(re.search(r'\bauto|autograph|\bsigned', t)),
+        'graded': (re.findall(r'\b(psa|bgs|sgc|cgc)\s?(\d{1,2}(?:\.5)?)', t) or [None])[0],
+    }
+
+
+def comp_query(title):
+    words = re.findall(r"[a-z0-9/#'.]+", title.lower())
+    keep = [w for w in words if w not in NOISE and not w.startswith('#') and len(w) > 1]
+    return ' '.join(keep[:9])
+
+
+def same_card(a, b):
+    return (a['year'] == b['year'] and a['serial'] == b['serial']
+            and a['auto'] == b['auto'] and a['graded'] == b['graded'])
+
+
+def comp_median(headers, item):
+    title = item.get('title', '')
+    traits = card_traits(title)
+    prices = []
+    for c in search(headers, comp_query(title), 'FIXED_PRICE', limit=40):
+        if c.get('itemId') == item.get('itemId') or banned(c.get('title', '')):
+            continue
+        if not same_card(traits, card_traits(c.get('title', ''))):
+            continue
+        p, s = total_cost(c)
+        if p:
+            prices.append(p + s)
+    if len(prices) < MIN_COMPS:
+        return None, len(prices)
+    prices.sort()
+    if len(prices) >= 6:  # drop the extremes
+        prices = prices[1:-1]
+    return statistics.median(prices), len(prices)
 
 
 def scan():
-    token = get_token()
-    headers = {'Authorization': f'Bearer {token}', 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US'}
+    headers = {'Authorization': f'Bearer {get_token()}', 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US'}
     now = datetime.now(timezone.utc)
-    seen = set()
     alerted = load_seen()
-    first_run = not alerted  # seed history quietly so the first run doesn't flood Telegram
-    count = 0
-    for query in QUERIES:
-        for sort in ('newlyListed', 'endingSoonest'):
-            try:
-                response = requests.get(SEARCH_URL, headers=headers, params={
-                    'q': query, 'limit': 50, 'sort': sort,
-                    'filter': 'price:[0..100],priceCurrency:USD',
-                }, timeout=30)
-                response.raise_for_status()
-                items = response.json().get('itemSummaries', [])
-            except (requests.RequestException, ValueError) as exc:
-                print(f'Search failed: {query} ({sort}): {exc}')
+    candidates, checked = {}, set()
+
+    searches = [(q, h, kind) for q, h in [(q, False) for q in QUERIES] + [(q, True) for q in HOLD_QUERIES]
+                for kind in ('AUCTION', 'FIXED_PRICE')]
+    for q, hold, kind in searches:
+        sort = 'endingSoonest' if kind == 'AUCTION' else 'newlyListed'
+        for item in search(headers, q, kind, sort=sort, max_price=int(MAX_BID)):
+            iid = item.get('itemId')
+            if not iid or iid in checked or iid in alerted or banned(item.get('title', '')):
                 continue
-            for item in items:
-                identifier = item.get('itemId')
-                if not identifier or identifier in seen:
-                    continue
-                seen.add(identifier)
-                try:
-                    if item['price'].get('currency', 'USD') != 'USD':
+            checked.add(iid)
+            try:
+                if kind == 'AUCTION':
+                    when = datetime.fromisoformat(item['itemEndDate'].replace('Z', '+00:00'))
+                    if not 0 < (when - now).total_seconds() / 60 <= ENDING_WITHIN_MIN:
                         continue
-                    price = float(item['price']['value'])
-                    shipping_options = item.get('shippingOptions') or []
-                    shipping = float((shipping_options[0].get('shippingCost') or {}).get('value', 0)) if shipping_options else 0.0
-                except (KeyError, TypeError, ValueError):
-                    continue
-                if price + shipping > 100:
-                    continue
-                options = item.get('buyingOptions') or []
-                buy_now = 'FIXED_PRICE' in options
-                auction_soon = False
-                minutes_left = None
-                if 'AUCTION' in options and item.get('itemEndDate'):
-                    try:
-                        end = datetime.fromisoformat(item['itemEndDate'].replace('Z', '+00:00'))
-                        minutes_left = (end - now).total_seconds() / 60
-                        auction_soon = 0 < minutes_left <= 30
-                    except ValueError:
-                        pass
-                if not (buy_now or auction_soon):
-                    continue
-                count += 1
-                print(f"\n{item.get('title', 'Untitled')}")
-                print(f"{'Auction ending soon' if auction_soon else 'Buy It Now'} | ${price + shipping:.2f} including listed shipping")
-                if auction_soon:
-                    print(f'Minutes left: {minutes_left:.1f}')
-                print(item.get('itemWebUrl', 'No URL'))
-                if identifier not in alerted:
-                    alerted.add(identifier)
-                    kind = f'Auction ends in {minutes_left:.0f} min' if auction_soon else 'Buy It Now'
-                    if not first_run:
-                        send_telegram(f"{item.get('title', 'Untitled')}\n{kind} | ${price + shipping:.2f} shipped\n{item.get('itemWebUrl', '')}")
+                else:  # Buy It Now: only fresh listings, before someone else grabs them
+                    when = datetime.fromisoformat(item['itemCreationDate'].replace('Z', '+00:00'))
+                    if (now - when).total_seconds() / 60 > NEW_BIN_WITHIN_MIN:
+                        continue
+            except (KeyError, ValueError):
+                continue
+            price, ship = total_cost(item)
+            if price is None or price + ship >= MAX_BID:
+                continue
+            candidates[iid] = (item, hold, when, price, ship, kind)
+
+    picks, lookups = [], 0
+    for iid, (item, hold, end, price, ship, kind) in sorted(candidates.items(), key=lambda kv: (kv[1][5] != 'AUCTION', kv[1][2])):
+        if lookups >= MAX_COMP_LOOKUPS:
+            break
+        lookups += 1
+        median, n = comp_median(headers, item)
+        if not median:
+            continue
+        cost = price + ship
+        is_deal = cost <= median * (1 - DISCOUNT)
+        if not (is_deal or (hold and cost <= median)):
+            continue
+        # max bid that still leaves ~20% profit after fees and shipping
+        max_bid = min(MAX_BID - ship, median * (1 - EBAY_FEE) / 1.2 - ship - 5)
+        if hold and not is_deal:
+            max_bid = min(MAX_BID - ship, median - ship)  # long-term hold: pay up to comp
+        if kind == 'AUCTION' and max_bid <= price:
+            continue
+        picks.append((item, hold, end, price, ship, median, n, max_bid, kind))
+
+    for item, hold, end, price, ship, median, n, max_bid, kind in picks:
+        tag = 'HOLD' if hold and not price + ship <= median * (1 - DISCOUNT) else 'DEAL'
+        if kind == 'AUCTION':
+            lines = [f"{tag} (auction): {item.get('title', 'Untitled')}",
+                     f"Bid ${price:.2f} ({item.get('bidCount', 0)} bids) + ${ship:.2f} ship",
+                     f"Ends {end.astimezone(ET):%-I:%M %p} ET",
+                     f"Comp ~${median:.0f} (median of {n} BIN asks)",
+                     f"Max bid ${max_bid:.0f}"]
+        else:
+            lines = [f"{tag} (Buy It Now): {item.get('title', 'Untitled')}",
+                     f"${price:.2f} + ${ship:.2f} ship",
+                     f"Comp ~${median:.0f} (median of {n} BIN asks)"]
+        msg = '\n'.join(lines + [item.get('itemWebUrl', '')])
+        print('\n' + msg)
+        send_telegram(msg)
+        alerted.add(item['itemId'])
+
     save_seen(alerted)
-    print(f'\nFound {count} candidate listings. No market value or profit verification yet.')
+    print(f'\nChecked {len(checked)} listings, {len(candidates)} in window under ${MAX_BID:.0f}, '
+          f'{lookups} comped, {len(picks)} sent.')
 
 
 if __name__ == '__main__':
