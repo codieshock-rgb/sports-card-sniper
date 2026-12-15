@@ -124,3 +124,14 @@ def max_buy_for(net: float, fees: Fees) -> float:
             best = max(best, cap)
         lower = max_cost
     return max(0.0, best)
+
+
+def grade_if_10(price: float, shipping: float, psa10_value: float, fees: Fees,
+                min_profit_if_10: float) -> tuple[float, float]:
+    """OLD grade-flip rule (kept for the shadow comparison): (net profit if it gets a PSA 10,
+    max price + shipping that still leaves `min_profit_if_10`). Ignores lower grades and grader shipping."""
+    net, _, _ = net_resale(psa10_value, fees)
+    t = 1 + fees.purchase_tax_pct / 100
+    profit_10 = net - (price + shipping) * t - fees.grading_cost
+    max_total = (net - fees.grading_cost - min_profit_if_10) / t
+    return profit_10, max_total
