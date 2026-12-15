@@ -34,10 +34,12 @@ discovery:
   price_max: 100                 # Codie's cap: price + shipping must be under this
   auction_window_min: 180        # auctions ending in the next 3 hours
   bin_lookback_min: 25           # Buy It Now listed since the last run (+ overlap)
-  modes: [auction_ending, bin_new]   # remove bin_new to go back to auctions only
+  # Auctions only since Dec 15, 2026 (Codie's call). Add bin_new back to scan Buy It Now again.
+  # BIN is not shadow-logged: its searches cost separate eBay calls, so it is simply off.
+  modes: [auction_ending]
   include_lots: true
   lot_price_max: 60
-  firehose: true                 # newest Buy It Now singles across the whole category, every run
+  firehose: false                # newest Buy It Now singles across the category (needs bin_new in modes)
   # Unlicensed / junk brands Codie never buys (Dec 2026). Matched as whole words in the title.
   excluded_brands: [leaf, wild card, sage, onyx, press pass]
   excluded_terms: [reprint, custom, rp, facsimile, digital, nft, break, pick your, you pick,
@@ -77,7 +79,31 @@ fees:
   pwe_threshold: 20              # cards selling under this ship in a plain envelope
   supplies_per_card: 0.50        # sleeve, toploader, team bag
   unknown_shipping_estimate: 5.00  # used when eBay calculates shipping and doesn't show it
-  grading_cost: 25               # per card, PSA value tier incl. shipping both ways (rough)
+  grading_cost: 39.99            # PSA grading fee per card (Value tier). Keep equal to grading.tiers[selected_tier]
+  grading_shipping_per_card: 5.00  # your share of shipping to/from PSA incl. insurance, per card
+  return_allowance_pct: 3.0      # set aside this % of every sale for returns / refunds / not-as-described
+  buyer_paid_shipping: 0.00      # what buyers pay you for shipping (0 = free shipping; comps include it)
+
+# ---------------------------------------------------------------- bankroll + honest numbers (Phase 1)
+# Cash you have for cards right now. Updates nothing by itself: change it here as it grows.
+bankroll: 300
+
+grading:
+  company: psa
+  selected_tier: value           # which tier the cost model uses (price below)
+  tiers: {bulk: 31.99, value: 39.99, standard: 59.99, priority: 79.99}   # PSA per-card prices
+  turnaround_days: 120           # calendar days from buying to having the slab back (~3.5-5 months)
+
+# The NEW (shadow) decision rules. Computed and logged beside the old rules for every priced card;
+# they do not change which alerts are sent yet. A daily line compares old vs new.
+decision:
+  quick_flip: {min_net: 8, min_roi_pct: 25, days_to_cash: 14}
+  grade_flip: {min_expected_net: 25, min_roi_pct: 40, days_to_sell_after_grading: 14}
+  max_cash_pct_of_bankroll: 35   # never alert a buy that ties up more than this % of the bankroll
+
+shadow:
+  daily_report: {enabled: true, hour: 20}   # old-vs-new comparison line to Telegram, 8 pm local
+  commands: true                 # read /bought /sold /skip /graded /ledger from Telegram each run
 
 thresholds:
   min_profit:                    # minimum estimated net profit by what you'd pay
@@ -126,8 +152,17 @@ grade_flip:
   enabled: true
   min_cost: 10                   # only raw cards that cost at least this (or autos / numbered)
   min_multiple: 3                # PSA 10 value must be >= 3x what you pay
-  min_profit_if_10: 40           # net profit if it gets a 10, after grading
+  min_profit_if_10: 40           # (old rule) net profit if it gets a 10, after grading
   max_per_day: 5
+  # Grade-flip alerts are SHADOW ONLY (computed + logged, never sent) until bankroll >= this.
+  # Above it, a grade flip is sent only when the expected-value rules in `decision` pass.
+  alert_min_bankroll: 1000
+  # Expected value: chance of each PSA grade for a raw copy, before the haircut below.
+  probabilities: {psa10: 0.25, psa9: 0.40, psa8: 0.20, psa7_or_lower: 0.15}
+  raw_haircut: 0.80              # PSA 10 chance x this (raw eBay copies are picked over); the rest counts as 7-or-lower
+  # PSA 9 / 8 values: cached comps when we have them, else this fraction of the PSA 10 value.
+  value_fraction: {psa9: 0.45, psa8: 0.30}
+  low_grade_fraction_if_no_raw: 0.12   # 7-or-lower is worth the raw value; if raw is unknown, this x PSA 10
 
 holds:                           # long-term holds: alert at or under comp, not only under it
   - {query: "dylan raiola auto", max_price: 100}
