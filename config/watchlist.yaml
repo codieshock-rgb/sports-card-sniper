@@ -193,18 +193,21 @@ tier_suffixes:
 
 # How often each family should come round, in minutes (the planner favours overdue + productive searches).
 refresh_minutes:
+  # Dec 15 2026 (Codie: "all players, not just the ones singled out"): broad, any-player searches
+  # come round every 20 min; named-player searches every 2-3 hours. Same eBay call budget.
   firehose: 15
-  stars: 45
-  emerging: 60
-  rookies: 45
-  prospects: 60
-  legends: 120
-  card_types: 60
-  serials: 60
-  sloppy: 45
-  lots: 120
+  stars: 120
+  emerging: 120
+  rookies: 120
+  prospects: 180
+  legends: 180
+  card_types: 20
+  serials: 20
+  sloppy: 20
+  lots: 60
 
-tier_demand: {stars: 5, emerging: 4, rookies: 4, prospects: 3, legends: 4, unknown: 2}
+# Every player scores the same on demand (Dec 15 2026), on the watchlist or not.
+tier_demand: {stars: 4, emerging: 4, rookies: 4, prospects: 4, legends: 4, unknown: 4}
 
 # Card-type searches, run per sport. Items in one list are OR-ed into a single call.
 card_types:
